@@ -2001,9 +2001,11 @@ server.addService(
       })
       BrowserWindow.getAllWindows()[0].webContents.send('external:ask', { text })
     }, spoken)
+    // Tant que la réponse précédente n’est pas affichée, le Chat ignore Entrée.
+    const answered = () => p.getByRole('button', { name: 'Envoyer', exact: true }).waitFor()
     const expectChats = async (n) => {
       for (let i = 0; i < 40; i++) {
-        if ((await app.evaluate(() => globalThis.syntheticChat)) === n) return
+        if ((await app.evaluate(() => globalThis.syntheticChat)) === n) return answered()
         await p.waitForTimeout(100)
       }
       assert.equal(await app.evaluate(() => globalThis.syntheticChat), n)
