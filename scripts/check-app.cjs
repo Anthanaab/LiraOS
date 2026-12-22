@@ -155,11 +155,14 @@ let service
       })
     })
     // Tant que la réponse précédente n’est pas affichée, le Chat ignore Entrée.
-    const sent = async (list) => {
+    const sentTo = async (count) => {
       for (let i = 0; i < 60; i++) {
-        if ((await app.evaluate(() => globalThis.said.length)) >= list.length) break
+        if ((await app.evaluate(() => globalThis.said.length)) >= count) break
         await p.waitForTimeout(100)
       }
+    }
+    const sent = async (list) => {
+      await sentTo(list.length)
       assert.deepEqual(await app.evaluate(() => globalThis.said), list)
       await p.getByRole('button', { name: 'Envoyer', exact: true }).waitFor()
     }
@@ -194,6 +197,39 @@ let service
     assert.equal(await chat.inputValue(), 'Suite à envoyer')
     await chat.fill('')
     console.log('Chat · message, commande, réponse et saisie gardées en changeant d’écran')
+
+    // Une image web ne se charge qu’après un clic. Toute requête vers ces sites est notée puis bloquée.
+    await app.evaluate(({ session }) => {
+      globalThis.imageRequests = []
+      session.defaultSession.webRequest.onBeforeRequest((details, reply) => {
+        const cancel = details.url.includes('images.test')
+        if (cancel) globalThis.imageRequests.push(details.url)
+        reply({ cancel })
+      })
+      globalThis.holdAnswer = true
+    })
+    await chat.fill('Montre un exemple')
+    await chat.press('Enter')
+    said.push('Montre un exemple')
+    await sentTo(said.length)
+    await app.evaluate(() => {
+      globalThis.holdAnswer = false
+      globalThis.answer(
+        '![un](https://a.images.test/1.png?q=secret) [![deux](https://b.images.test/2.png)](https://b.images.test/) ' +
+          '![partage](//c.images.test/3.png) ![clair](http://d.images.test/4.png) fin des images'
+      )
+    })
+    await p.getByText('fin des images').waitFor()
+    await p.waitForTimeout(500)
+    assert.deepEqual(await app.evaluate(() => globalThis.imageRequests), [])
+    assert.equal(await p.getByRole('button', { name: /^Afficher l’image/ }).count(), 2)
+    if (process.env.LIRA_SHOTS) await p.screenshot({ path: path.join(process.env.LIRA_SHOTS, 'image-web.png') })
+    await click('Afficher l’image (a.images.test)')
+    await p.locator('img[alt=un]').waitFor({ state: 'attached' })
+    await p.waitForTimeout(300)
+    assert.deepEqual(await app.evaluate(() => globalThis.imageRequests), ['https://a.images.test/1.png?q=secret'])
+    await app.evaluate(({ session }) => session.defaultSession.webRequest.onBeforeRequest(null))
+    console.log('Chat · image web affichée seulement après un clic')
 
     const micToggle = (edge) =>
       app.evaluate(({ BrowserWindow }, edge) => BrowserWindow.getAllWindows()[0].webContents.send('stt:toggle', edge), edge)

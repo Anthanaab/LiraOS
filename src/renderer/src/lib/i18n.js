@@ -91,6 +91,7 @@ export const EN = {
   Français: 'French',
 
   // — Chat —
+  'Afficher l’image ({site})': 'Show image ({site})',
   'Commande exécutée : {phrase}': 'Command run: {phrase}',
   'Commande « {phrase} » : {error}': 'Command "{phrase}": {error}',
   'Rien à régénérer.': 'Nothing to regenerate.',

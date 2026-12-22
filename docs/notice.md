@@ -1,6 +1,6 @@
 # LiraOS · notice avant installation
 
-## Version 0.1.68 · Windows
+## Version 0.1.69 · Windows
 
 LiraOS est un assistant personnel gratuit. Les services externes facultatifs (modèle de conversation, transcription, images, musique) ont leurs propres tarifs et leurs propres règles de conservation.
 
@@ -22,7 +22,7 @@ Une commande ouvre une application ou une adresse, déclenche un outil configur�
 
 ## Données et suppression
 
-Les conversations, les personnages, les réglages et les images sont enregistrés sur ce PC. Les clés API y sont chiffrées avec ton compte Windows. Les messages sont envoyés au fournisseur de conversation que tu as choisi. **L’export complet contient les clés en clair** : garde-le en lieu sûr. Pour tout effacer, ferme LiraOS et supprime son dossier de données après avoir sauvegardé ce que tu veux garder.
+Les conversations, les personnages, les réglages et les images sont enregistrés sur ce PC. Les clés API y sont chiffrées avec ton compte Windows. Les messages sont envoyés au fournisseur de conversation que tu as choisi. Une image web citée dans une réponse n’est chargée qu’après ton clic, son site voit alors ton adresse IP. **L’export complet contient les clés en clair** : garde-le en lieu sûr. Pour tout effacer, ferme LiraOS et supprime son dossier de données après avoir sauvegardé ce que tu veux garder.
 
 La bêta **Groupes** est retirée. Les anciennes conversations de groupe restent stockées localement et figurent dans l’export complet.
 

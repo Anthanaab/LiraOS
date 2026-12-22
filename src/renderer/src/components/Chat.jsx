@@ -1329,13 +1329,39 @@ function ConversationMenu({ convs, activeId, onSwitch, onNew, onRename, onDelete
   )
 }
 
+// Une image web ne part jamais seule : son adresse pourrait contenir un bout de la
+// conversation, glissé par une page piégée lue pendant une recherche.
+function WebImage({ src, alt }) {
+  const t = useT()
+  const [shown, setShown] = useState(null) // adresse acceptée, pas une autre
+  // Seul https est proposé : une adresse sans protocole viserait un fichier ou un partage réseau.
+  if (!/^https:\/\//i.test(src || '') || !URL.canParse(src)) return alt || null
+  if (shown === src)
+    return <img src={src} alt={alt || ''} referrerPolicy="no-referrer" className="max-w-full rounded-lg" />
+  return (
+    <button
+      type="button"
+      title={src}
+      onClick={(e) => {
+        e.preventDefault() // l'image peut être dans un lien
+        e.stopPropagation()
+        setShown(src)
+      }}
+      className="persona-btn break-all"
+    >
+      {t('Afficher l’image ({site})', { site: new URL(src).host })}
+    </button>
+  )
+}
+
 function MarkdownText({ text }) {
   return (
     <div className="space-y-2 break-words [&_a]:text-lira-accent [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-lira-border [&_blockquote]:pl-3 [&_blockquote]:text-lira-muted [&_code]:rounded [&_code]:bg-black/30 [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em] [&_h1]:text-base [&_h1]:font-bold [&_h2]:font-bold [&_h3]:font-semibold [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-black/40 [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_strong]:font-semibold [&_table]:block [&_table]:overflow-x-auto [&_td]:border [&_td]:border-lira-border [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:border-lira-border [&_th]:px-2 [&_th]:py-1 [&_ul]:list-disc [&_ul]:pl-5">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
-          a: ({ node, ...props }) => <a {...props} target="_blank" rel="noreferrer" />
+          a: ({ node, ...props }) => <a {...props} target="_blank" rel="noreferrer" />,
+          img: WebImage
         }}
       >
         {text}
