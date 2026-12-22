@@ -1,25 +1,72 @@
 # LiraOS
 
-**Un assistant personnel pour Windows 10 et 11 x64.** Discute avec un personnage, dicte tes messages, écoute ses réponses et relie-le à ta musique, tes lumières ou ta maison.
+**Ton assistant IA personnel pour Windows 10 et 11 x64.** Discute avec lui par écrit ou à la voix, donne-lui une personnalité et laisse-le agir sur ta musique, tes lumières ou ta maison. Si tu joues à Star Citizen, il peut aussi devenir l’IA de bord de ton vaisseau.
 
-[**Télécharger la dernière version pour Windows**](https://github.com/Anthanaab/LiraOS/releases/latest) · [Assistance](https://github.com/Anthanaab/LiraOS/issues)
+[**Télécharger pour Windows**](https://github.com/Anthanaab/LiraOS/releases/latest) · [Notice et confidentialité](docs/notice.md) · [Signaler un problème](https://github.com/Anthanaab/LiraOS/issues)
 
-> **Avant l’installation**, lis la [notice sur les données et la confidentialité](docs/notice.md). LiraOS est gratuit. Certains services externes facultatifs peuvent être payants.
+![Conversation avec Lira en IA de bord, réponses d’exemple](docs/liraos-chat.png)
 
-## Tu cherches le cockpit Star Citizen ?
+*Conversation d’exemple. Les réponses dépendent du modèle et du personnage que tu choisis.*
 
-Il est maintenant dans [**Lira Deck**](https://github.com/Anthanaab/LiraDeck), une application gratuite à part. Pour retrouver tes dispositions : dans LiraOS, ouvre **Cockpit** et choisis **Envoyer mes cockpits**, puis ouvre Lira Deck et choisis **Importer**.
+## LiraOS ou Lira Deck ?
+
+Ce sont deux applications gratuites et indépendantes. Tu peux installer l’une, l’autre ou les deux.
+
+| | **LiraOS** (ici) | [**Lira Deck**](https://github.com/Anthanaab/LiraDeck) |
+| --- | --- | --- |
+| **C’est quoi ?** | Un assistant IA | Un tableau de bord pour Star Citizen |
+| **Ça sert à** | Discuter, jouer un rôle, piloter tes services | Afficher la télémétrie de ton vaisseau |
+| **IA conversationnelle** | Oui, avec le modèle de ton choix | Non |
+| **Lit les données du jeu en direct** | Non | Oui, par l’interface officielle locale |
+| **Agit dans le jeu** | Non | Oui, si tu l’autorises |
+| **Utile sans Star Citizen** | Oui | Non |
 
 ## Ce que fait LiraOS
 
-- **Personnages** — Utilise Ollama sur ton PC ou un fournisseur en ligne. Personnalise l’avatar Live2D, les expressions et la voix dans **Personnages**. Le lore partagé se trouve dans le même écran.
-- **Micro et lecture** — Dans **Réglages → Micro**, choisis le service en ligne qui transcrit ta voix et reçoit tes prises audio. Sans service choisi, le micro reste inactif. **Réglages → Voix** propose les voix Windows sur le PC ou Edge TTS en ligne.
-- **Connexions** — Dans **Réglages → Connexions**, configure Spotify, Philips Hue, Home Assistant, UEX Corp ou une API HTTP.
-- **Commandes** — Associe un mot-clé à une application, une adresse, un outil ou un message. Tape `/help` dans le chat pour découvrir les commandes écrites.
+- **Discuter** : choisis Ollama sur ton PC, OpenRouter, Anthropic ou OpenAI. Tes conversations sont enregistrées sur ton PC.
+- **Parler et écouter** : dicte tes messages avec un raccourci micro et écoute les réponses avec les voix Windows ou Edge TTS.
+- **Créer des personnages** : chacun a sa personnalité, sa voix, ses expressions, son avatar en image ou en Live2D et ses propres conversations.
+- **Agir** : Spotify, Philips Hue, Home Assistant, recherche web, génération d’images ou ta propre API HTTP.
+- **Gagner du temps** : associe un mot-clé à un message, un outil, une application ou une adresse. Tape `/help` dans le chat pour voir les commandes écrites.
+
+L’interface existe en français et en anglais.
+
+## Option jeu de rôle, pensée pour Star Citizen
+
+Le jeu de rôle est facultatif. Sans réglage, Lira reste un assistant classique. Pour en faire l’IA de bord de ton vaisseau, ou n’importe quel autre personnage :
+
+1. Dans **Personnages → Personnalités**, écris qui elle est et comment elle te parle.
+2. Dans **Bibliothèques de lore**, décris ton univers : ton équipage, tes vaisseaux, ton organisation. Une entrée peut servir seulement quand un mot-clé apparaît dans la conversation.
+3. Dans **Réglages → Général**, présente ton propre personnage.
+4. Dans **Réglages → Connexions**, active **UEX Corp** pour interroger les prix, les vaisseaux et les routes commerciales de Star Citizen.
+
+Tu peux aussi importer une carte de personnage SillyTavern.
+
+![Écran Personnages avec la personnalité d’une IA de bord](docs/liraos-personnages.png)
+
+> LiraOS ne lit pas ta partie et n’envoie aucune commande au jeu. Les données UEX viennent d’un site communautaire. Pour voir ta vitesse, tes boucliers ou ton carburant en direct, utilise [Lira Deck](https://github.com/Anthanaab/LiraDeck).
+
+## Démarrer
+
+1. Télécharge `LiraOS-Setup-x.y.z.exe` dans la [dernière version](https://github.com/Anthanaab/LiraOS/releases/latest) et lance l’installateur. Les mises à jour se font ensuite depuis l’application.
+2. Au premier lancement, choisis un fournisseur d’IA, saisis sa clé si nécessaire, puis sélectionne un modèle.
+3. Pour dicter, choisis un service de transcription dans **Réglages → Micro**. Sans service choisi, le micro reste inactif.
+
+### Tu avais un cockpit dans LiraOS ?
+
+Il est maintenant dans Lira Deck. Dans LiraOS, ouvre **Cockpit → Envoyer mes cockpits**, puis ouvre Lira Deck et choisis **Importer**.
+
+## Prix et données
+
+- LiraOS est gratuit. Les services en ligne que tu choisis peuvent être payants.
+- Tes messages vont au fournisseur d’IA choisi et ta voix au service de transcription choisi. Avec Edge TTS, Microsoft reçoit les textes lus.
+- Tes clés sont chiffrées avec ton compte Windows. **L’export complet les contient en clair** : garde-le privé.
+
+Tous les détails sont dans la [notice](docs/notice.md).
 
 ## Aide et développement
 
-- [Signaler un problème](https://github.com/Anthanaab/LiraOS/issues) en indiquant la version et les étapes pour le reproduire. Retire les clés et les données personnelles. Garde l’export complet privé, il contient les clés en clair.
-- [Lire la notice](docs/notice.md) · [Installer les dépendances, tester et publier](docs/developpement.md)
+- [Signaler un problème](https://github.com/Anthanaab/LiraOS/issues) : indique la version et les étapes pour le reproduire. Retire tes clés et tes données personnelles.
+- [Installer les dépendances, tester et publier](docs/developpement.md)
 
 LiraOS est un projet indépendant et non officiel, sans affiliation à Cloud Imperium Games, Roberts Space Industries ou aux services cités.
