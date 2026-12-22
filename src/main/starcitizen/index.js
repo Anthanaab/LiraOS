@@ -2,6 +2,7 @@ import { scenes, screenView } from './scenes.js'
 import { createVoice } from './voice.js'
 import { createProjection } from './projection.js'
 import { addresses, createLan } from './lan.js'
+import { networkGate } from './network.js'
 import { phraseVault } from './phrase.js'
 import { nativeImage, app, safeStorage, BrowserWindow, ipcMain, screen } from 'electron'
 import { join } from 'node:path'
@@ -16,6 +17,7 @@ export function isCockpitWindow(contents) {
 export function attachCockpit(owner) {
   const log = flightLog(join(app.getPath('userData'), 'lira-flight-log.json'))
   const session = createSession(undefined, undefined, undefined, log)
+  const gate = networkGate(session)
   const vault = phraseVault(app.getPath('userData'), safeStorage)
   const decks = new Map()
   let mic = false
@@ -76,30 +78,29 @@ export function attachCockpit(owner) {
   const lan = createLan(
     directory,
     () => {
-      if (!frame || performance.now() - frame.at > 650 || session.snapshot().status !== 'Flux actif')
-        return null
+      if (!frame || performance.now() - frame.at > 650 || !gate.active()) return null
       return frame.jpeg
     },
     {
-      signalActive: () => session.snapshot().status === 'Flux actif',
+      signalActive: gate.active,
       remoteStatus: (slot) =>
         session.snapshot().simulation || decks.get(slot)?.view?.live === false
           ? 'simulation'
           : editingStudio(slot) || decks.get(slot)?.editing
             ? 'editing'
-            : session.remote()
+            : gate.remote()
               ? 'approval'
               : 'locked',
       remote: (slot) => {
         const deck = decks.get(slot)
-        return editingStudio(slot) || deck?.editing || deck?.view?.live === false ? null : session.remote()
+        return editingStudio(slot) || deck?.editing || deck?.view?.live === false ? null : gate.remote()
       },
       economy: (jpeg) => {
         if (!scaled.has(jpeg)) scaled.set(jpeg, resize(jpeg, 848, 55))
         return scaled.get(jpeg)
       },
       readCockpit: (page, slot, format) =>
-        session.snapshot().status === 'Flux actif' ? projection.read(surface(slot, page, format)) : null
+        gate.active() ? projection.read(surface(slot, page, format)) : null
     }
   )
   function stopScreens() {
@@ -114,7 +115,7 @@ export function attachCockpit(owner) {
       projection.clear()
       return
     }
-    if (network && !session.snapshot().active) return stopScreens()
+    if (network && (!session.snapshot().active || !gate.allowed())) return stopScreens()
     const pages = new Map()
     for (const c of network?.clients || []) {
       if (!c.approved || c.page == null) continue
@@ -405,12 +406,13 @@ export function attachCockpit(owner) {
       ...session.deck('owner'),
       voiceActive: voice.active(),
       phraseState: vault.status(),
-      lan: lan.current()
+      lan: lan.current(),
+      lanLive: gate.live
     }),
     screens: () => screen.getAllDisplays().map(({ id, label, size }) => ({ id, label, size })),
     lanList: addresses,
     lanStart: ({ address, slot }) =>
-      session.snapshot().status === 'Flux actif' ? lan.open(address, slot) : null,
+      gate.active() ? lan.open(address, slot) : null,
     lanApprove: lan.approve,
     lanAssign: lan.assign,
     lanConfigure: lan.configure,
@@ -481,6 +483,7 @@ export function attachCockpit(owner) {
         lan.authorize({ id, enable: false })
         return ''
       }
+      if (!gate.live) return 'Écran réseau réservé à la simulation. Aucune commande possible.'
       const network = lan.current()
       const slot = network?.clients.find((c) => c.id === id && c.approved)?.slot
       if (!slot) return 'Écran non confirmé.'

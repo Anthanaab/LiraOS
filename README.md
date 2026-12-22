@@ -56,7 +56,7 @@ Les boutons de jeu passent exclusivement par l’API officielle. Les anciens rac
 | Retrouver la disposition en changeant de vaisseau | **Studio → Mes vaisseaux**. Mémorise les huit postes, les fenêtres et les écrans nommés, puis associe l’ensemble au modèle détecté. |
 | Tablette ou autre PC sur le réseau privé | **Cockpit → Écrans et réseau**. Associe le navigateur par URL ou QR code et confirme l’appareil sur le PC hôte. Chaque écran démarre en lecture seule. |
 
-> **Partage réseau expérimental** — Son utilisation en jeu reste à confirmer auprès de CIG. Réserve le partage à la simulation. [Précautions et procédure d’association](docs/cockpit-local.md#deuxième-écran-et-confidentialité)
+> **Partage réseau expérimental** — Son utilisation en jeu reste à confirmer auprès de CIG. Dans l’attente, Lira le réserve à la simulation, sans mesures du jeu ni commandes. [Précautions et procédure d’association](docs/cockpit-local.md#deuxième-écran-et-confidentialité)
 
 [Visiter le Studio](docs/lira-deck.md#lira-deck-studio) · [Configurer le rappel par vaisseau](docs/lira-deck.md#retrouver-ses-écrans-en-changeant-de-vaisseau) · [Approche et copilote](docs/lira-deck.md#approche-et-copilote) · [Ingénierie et boîte noire](docs/lira-deck.md#ingénierie-et-relecture)
 

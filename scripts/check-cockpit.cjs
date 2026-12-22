@@ -86,6 +86,7 @@ server.addService(
   }
 )
 ;(async () => {
+  const { NETWORK_LIVE } = await import('../src/main/starcitizen/network.js')
   await new Promise((ok, fail) =>
     server.bindAsync('127.0.0.1:2942', grpc.ServerCredentials.createInsecure(), (err) =>
       err ? fail(err) : ok()
@@ -2585,7 +2586,30 @@ server.addService(
     await activate.waitFor()
     await d.getByRole('button', { name: 'Activer les actions', exact: true }).waitFor()
     assert(await pad.isDisabled())
-    if (process.env.LIRA_TEST_BROWSER) {
+    // Appel direct des gestionnaires, sans l’interface qui désactive déjà ces boutons.
+    const invoke = (name, value) =>
+      app.evaluate(
+        async ({ ipcMain, BrowserWindow }, [name, value]) => {
+          const sender = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('/renderer/index.html')).webContents
+          return ipcMain._invokeHandlers.get('sc:' + name)({ sender, senderFrame: sender.mainFrame }, value)
+        },
+        [name, value]
+      )
+    const network = () => p.evaluate(async () => (await window.api.starCitizen.snapshot()).lan)
+    if (!NETWORK_LIVE) {
+      await click('Écrans et réseau')
+      await p.getByText(/Réservé à la simulation/).waitFor()
+      await p.getByLabel('Interface réseau').selectOption('127.0.0.1')
+      assert(await p.getByRole('button', { name: 'Activer le partage réseau' }).isDisabled())
+      assert.equal(await invoke('lanStart', { address: '127.0.0.1', slot: 1 }), null)
+      assert.match(await invoke('lanActions', { id: 'x', enable: true, activate: true }), /simulation/)
+      assert.equal(await p.evaluate(async () => (await window.api.starCitizen.snapshot()).controls), null)
+      assert.equal(await network(), null)
+      await click('Poste de pilotage')
+      console.log('Écran réseau refusé avec le flux du jeu · aucun serveur, aucune commande')
+    }
+    // Parcours avec les mesures et commandes du jeu, à rejouer si CIG donne son accord.
+    if (process.env.LIRA_TEST_BROWSER && NETWORK_LIVE) {
       await click('Écrans et réseau')
       await p.getByLabel('Interface réseau').selectOption('127.0.0.1')
       await p.getByLabel('Contenu partagé').selectOption('1')
@@ -3013,7 +3037,49 @@ server.addService(
     )
     await idle.waitFor()
     assert.equal(await activate.count(), 0)
-    assert.equal(taps, process.env.LIRA_TEST_BROWSER ? 4 : 3)
+    assert.equal(taps, process.env.LIRA_TEST_BROWSER && NETWORK_LIVE ? 4 : 3)
+    if (!NETWORK_LIVE) {
+      await click('En vol')
+      await click('Écrans et réseau')
+      await p.getByLabel('Interface réseau').selectOption('127.0.0.1')
+      await p.getByLabel('Contenu partagé').selectOption('1')
+      await click('Activer le partage réseau')
+      const code = await p.locator('strong.tracking-widest').innerText()
+      if (process.env.LIRA_TEST_BROWSER) {
+        const browser = await chromium.launch({
+          executablePath: process.env.LIRA_TEST_BROWSER,
+          args: ['--no-sandbox']
+        })
+        try {
+          const screen = await browser.newPage({ hasTouch: true, ignoreHTTPSErrors: true })
+          screen.setDefaultTimeout(7000)
+          await screen.goto(await p.locator('b.select-text').innerText())
+          await screen.locator('#pair input').fill(code)
+          await screen.getByRole('button', { name: 'Associer' }).tap()
+          await click('Confirmer cet écran')
+          await screen.locator('#image[data-page="0"]').waitFor()
+          await screen.getByRole('button', { name: 'Cockpit 1', exact: true }).tap()
+          await screen.locator('#image[data-page="1"]').waitFor()
+          assert.equal(await screen.locator('#targets button').count(), 0)
+          assert.equal(await p.locator('[data-sc-remote]').count(), 0)
+          const { id } = (await network()).clients[0]
+          assert.match(await invoke('lanActions', { id, enable: true, activate: true }), /simulation/)
+          assert.equal((await network()).clients[0].actions, false)
+        } finally {
+          await browser.close()
+        }
+      }
+      // La connexion au jeu ferme le partage de simulation.
+      await invoke('start', { phrase, remember: false, autoActions: false })
+      await p.waitForFunction(async () => {
+        const s = await window.api.starCitizen.snapshot()
+        return !s.simulation && s.status === 'Flux actif'
+      })
+      assert.equal(await network(), null)
+      assert.equal(await invoke('lanStart', { address: '127.0.0.1', slot: 1 }), null)
+      await invoke('disconnect')
+      console.log('Écran réseau en simulation OK · lecture seule, fermé à la connexion au jeu')
+    }
     console.log(
       'Atelier OK · touche micro, copie, API seule, essai isolé, profils, voyants, luminosité, reconnexion et verrouillage manuel'
     )

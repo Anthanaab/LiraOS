@@ -120,6 +120,8 @@ export default function Fuel({ onCommands, alerts, studioRequest, consumed }) {
   }
   const [lanError, setLanError] = useState(false)
   const lan = data.lan
+  // Le processus principal applique la même règle : hors simulation, aucun partage sans accord de CIG.
+  const canShare = data.status === 'Flux actif' && (data.simulation || !!data.lanLive)
   const [images, setImages] = useState({})
   const previewing = !studio && screensTab && !!lan?.clients?.length && data.status === 'Flux actif'
   useEffect(() => {
@@ -530,12 +532,22 @@ export default function Fuel({ onCommands, alerts, studioRequest, consumed }) {
           <div className="module space-y-3 text-sm">
             <h2 className="font-semibold text-base">Écran réseau · Jauges et cockpit par URL</h2>
             <p>
-              Connecte le jeu ou choisis « En vol ». Sur ton réseau privé, associe uniquement tes propres
-              écrans de simulateur. Chaque écran confirmé démarre en lecture seule. Pour commander, active
-              Game Telemetry Actions dans le jeu puis autorise l’écran ici. Seuls les poussoirs et leviers
-              associés à l’API sont utilisables. Réserve ce mode à tes appareils de confiance. Le changement
-              de source coupe le partage. Cette utilisation sur PC autonome reste à confirmer auprès de RSI.
+              {data.lanLive ? 'Connecte le jeu ou choisis « En vol ».' : 'Choisis « En vol », jeu déconnecté.'} Sur
+              ton réseau privé, associe uniquement tes propres écrans de simulateur. Chaque écran confirmé
+              démarre en lecture seule. Réserve ce mode à tes appareils de confiance. Le changement de source
+              coupe le partage.
             </p>
+            {data.lanLive ? (
+              <p>
+                Pour commander, active Game Telemetry Actions dans le jeu puis autorise l’écran ici. Seuls les
+                poussoirs et leviers associés à l’API sont utilisables.
+              </p>
+            ) : (
+              <p className="text-amber-300">
+                Réservé à la simulation. Les mesures du jeu et les commandes restent sur ce PC tant que CIG/RSI
+                n’a pas confirmé l’usage d’un écran réseau en jeu.
+              </p>
+            )}
             {!lan && (
               <div className="flex flex-wrap gap-2 items-center">
                 <select
@@ -580,7 +592,7 @@ export default function Fuel({ onCommands, alerts, studioRequest, consumed }) {
             )}
             <button
               className={btn}
-              disabled={lanBusy || (!lan && (data.status !== 'Flux actif' || !address))}
+              disabled={lanBusy || (!lan && (!canShare || !address))}
               data-sc-share=""
               onClick={toggleLan}
             >
@@ -618,7 +630,7 @@ export default function Fuel({ onCommands, alerts, studioRequest, consumed }) {
                 )}
                 {lan.slot > 0 && (
                   <p>
-                    {!ready
+                    {!ready || !data.lanLive
                       ? 'Démonstration ou jeu indisponible · lecture seule.'
                       : 'Changer le cockpit d’un écran retire son autorisation de commande. Vérifie les libellés de chaque profil avant de le partager.'}
                   </p>
@@ -748,7 +760,7 @@ export default function Fuel({ onCommands, alerts, studioRequest, consumed }) {
                         </select>
                       </label>
                     )}
-                    {c.approved && !!lan.slot && (
+                    {c.approved && !!lan.slot && data.lanLive && (
                       <button
                         className={btn}
                         disabled={
