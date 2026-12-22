@@ -1237,6 +1237,7 @@ server.addService(
     await auxDeck.locator('.mfdMenu').first().click()
     await auxDeck.locator('#sources').getByText('Hydrogène', { exact: true }).click()
     await auxDeck.locator('#profiles').click()
+    await atelier.locator('body.studio.editing').waitFor()
     await studio.getByText('Écran et rôle', { exact: true }).click()
     await atelier.locator('#displayOptions summary').click()
     await atelier.locator('#intensity').fill('0')
@@ -1628,6 +1629,7 @@ server.addService(
     await pilotView.locator('.mfdMenu').first().click()
     await pilotView.locator('#sources').getByText('Hydrogène').click()
     await pilotView.locator('#profiles').click()
+    await atelier.locator('body.studio.editing').waitFor()
     await studio.getByText('Transférer', { exact: true }).click()
     const archive = path.join(temp, 'cockpit.json')
     await app.evaluate(
@@ -1717,6 +1719,7 @@ server.addService(
     await pageChoice.selectOption('1')
     assert.match(await selectedButton.innerText(), /Phares cargo/)
     await pilotView.locator('#profiles').click()
+    await atelier.locator('body.studio.editing').waitFor()
     await studio.getByText('Mes cockpits', { exact: true }).click()
     await offline.locator('#fleet[open]').waitFor()
     assert.equal(await offline.locator('#savedProfiles button').count(), 3)
