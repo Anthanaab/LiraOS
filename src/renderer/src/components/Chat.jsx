@@ -45,7 +45,7 @@ const SLASH_COMMANDS = [
   { name: 'stop', desc: 'Arrête la génération' }
 ]
 
-export default function Chat({ settings, onSave, onOpenSettings, onMicSettings, pendingAsk, onAskConsumed }) {
+export default function Chat({ settings, onSave, onOpenSettings, onMicSettings }) {
   const t = useT()
   const personas = settings.personas || []
   const activePersona =
@@ -208,19 +208,6 @@ export default function Chat({ settings, onSave, onOpenSettings, onMicSettings, 
       cancelled = true
     }
   }, [chatId])
-
-  // Serveur local (VoiceAttack…) : une phrase reçue est envoyée comme un message
-  // utilisateur (LIRA répond + parle). Ignorée si une réponse est déjà en cours.
-  const lastAskTsRef = useRef(0)
-  useEffect(() => {
-    if (!activeConvId) return // conversation pas encore chargée
-    if (!pendingAsk || pendingAsk.ts === lastAskTsRef.current) return
-    lastAskTsRef.current = pendingAsk.ts
-    onAskConsumed(pendingAsk)
-    if (turns.busy()) return // occupé : on ignore cette requête
-    send(pendingAsk.text)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingAsk, activeConvId])
 
   // Actions sur les conversations.
   async function switchConv(id) {

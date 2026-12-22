@@ -163,11 +163,8 @@ let service
       assert.deepEqual(await app.evaluate(() => globalThis.said), list)
       await p.getByRole('button', { name: 'Envoyer', exact: true }).waitFor()
     }
-    await app.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows()[0].webContents.send('external:ask', { text: 'Demande externe' })
-    )
-    const said = ['Demande externe']
-    await sent(said)
+    await click('Chat')
+    const said = []
     const chat = p.locator('textarea').first()
     if (process.env.LIRA_SHOTS) await p.screenshot({ path: path.join(process.env.LIRA_SHOTS, 'chat.png') })
     await chat.fill('Bonjour')
@@ -196,7 +193,7 @@ let service
     await p.getByText('Réponse arrivée entre-temps').waitFor()
     assert.equal(await chat.inputValue(), 'Suite à envoyer')
     await chat.fill('')
-    console.log('Chat · demande externe, message, commande, réponse et saisie gardées en changeant d’écran')
+    console.log('Chat · message, commande, réponse et saisie gardées en changeant d’écran')
 
     const micToggle = (edge) =>
       app.evaluate(({ BrowserWindow }, edge) => BrowserWindow.getAllWindows()[0].webContents.send('stt:toggle', edge), edge)

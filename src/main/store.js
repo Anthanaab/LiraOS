@@ -202,7 +202,7 @@ const DEFAULT_SETTINGS = {
   },
   // Outils HTTP personnalisés définis par l'utilisateur.
   tools: [],
-  // Commandes vocales (type Voice Attack) : mot-clé -> action.
+  // Commandes vocales : mot-clé -> action.
   commands: [],
   commandsConfirm: true, // l'IA confirme/réagit en personnage après une commande
   commandsConfirmTokens: 80, // limite de tokens de la confirmation (réponse courte)
@@ -213,8 +213,6 @@ const DEFAULT_SETTINGS = {
   // Bibliothèques de lore partagées : { id, name, entries:[{id,enabled,constant,keys,content}] }
   // Attachables à un ou plusieurs personas (via persona.lorebookIds).
   lorebooks: [],
-  // Serveur local (VoiceAttack & co) : reçoit des phrases via http://127.0.0.1:port/ask.
-  localApi: { enabled: false, port: 8123 },
   personas: [
     {
       id: 'lira',
@@ -268,7 +266,6 @@ export function getSettings() {
     hue: { ...DEFAULT_SETTINGS.hue, ...(stored.hue || {}) },
     homeAssistant: { ...DEFAULT_SETTINGS.homeAssistant, ...(stored.homeAssistant || {}) },
     image: { ...DEFAULT_SETTINGS.image, ...(stored.image || {}) },
-    localApi: { ...DEFAULT_SETTINGS.localApi, ...(stored.localApi || {}) },
     tools: Array.isArray(stored.tools) ? stored.tools : [],
     commands: Array.isArray(stored.commands) ? stored.commands : [],
     quickReplies: Array.isArray(stored.quickReplies) ? stored.quickReplies : [],

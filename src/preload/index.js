@@ -10,17 +10,6 @@ const api = {
     export: () => ipcRenderer.invoke('settings:export'),
     import: () => ipcRenderer.invoke('settings:import')
   },
-  localApi: {
-    status: () => ipcRenderer.invoke('localapi:status')
-  },
-  external: {
-    // Reçu quand le serveur local (VoiceAttack…) envoie une phrase à dire à l'IA.
-    onAsk: (cb) => {
-      const fn = (_e, payload) => cb(payload)
-      ipcRenderer.on('external:ask', fn)
-      return () => ipcRenderer.removeListener('external:ask', fn)
-    }
-  },
   conv: {
     list: (personaId) => ipcRenderer.invoke('conv:list', personaId),
     messages: (personaId, cid) => ipcRenderer.invoke('conv:messages', personaId, cid),

@@ -23,18 +23,6 @@ export default function App() {
   const [update, setUpdate] = useState(null) // { progress } puis { ready, version, notes }
   const [showNotes, setShowNotes] = useState(false) // changelog déplié ?
   const [version, setVersion] = useState('')
-  const [pendingAsk, setPendingAsk] = useState(null) // phrase reçue du serveur local (VoiceAttack)
-
-  // Serveur local (VoiceAttack…) : une phrase arrive → on bascule sur le chat et
-  // on la fait traiter par la conversation active (réponse + voix de LIRA).
-  useEffect(() => {
-    if (!window.api?.external?.onAsk) return
-    return window.api.external.onAsk(({ text }) => {
-      if (!text) return
-      setView('chat')
-      setPendingAsk({ text, ts: Date.now() })
-    })
-  }, [])
 
   useEffect(() => {
     window.api.settings.get().then(setSettings)
@@ -192,8 +180,6 @@ export default function App() {
             onSave={saveSettings}
             onOpenSettings={() => openSettings()}
             onMicSettings={() => openSettings('mic')}
-            pendingAsk={pendingAsk}
-            onAskConsumed={(ask) => setPendingAsk((current) => current === ask ? null : current)}
           />
         )}
         {view === 'personas' && <Characters settings={settings} onSave={saveSettings} />}

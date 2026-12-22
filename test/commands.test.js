@@ -7,6 +7,7 @@ test('migration et réimport des profils', () => {
   const profile = {
     license: '',
     licensed: true,
+    localApi: { enabled: true, port: 8123 },
     commands: [
       ...commands,
       { action: { type: 'key', value: 'N' } },

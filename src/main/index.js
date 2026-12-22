@@ -19,7 +19,6 @@ import {
   exportAllToFile,
   importAllFromFile
 } from './store.js'
-import { applyLocalApi, localApiStatus, stopLocalApi } from './localapi.js'
 import { streamChat, listModels } from './llm.js'
 import { listVoices, synthesize, cleanForSpeech } from './tts.js'
 import { buildTools } from './tools.js'
@@ -125,11 +124,6 @@ function sendToRenderer(channel, payload) {
   if (mainWindow && !mainWindow.webContents.isDestroyed()) mainWindow.webContents.send(channel, payload)
 }
 
-// Une requête du serveur local (VoiceAttack…) → on l'envoie au chat comme un message.
-function askExternal(text) {
-  sendToRenderer('external:ask', { text })
-}
-
 function registerGlobalPTT() {
   micListener?.dispose()
   micListener = null
@@ -180,18 +174,15 @@ ipcMain.handle('settings:get', () => getSettings())
 ipcMain.handle('settings:set', (_e, next) => {
   const merged = setSettings(next)
   registerGlobalPTT() // ré-enregistre si le raccourci global a changé
-  applyLocalApi(merged, askExternal) // démarre/arrête le serveur local selon les réglages
   return merged
 })
 // Enregistrement automatique : appelé après chaque pause de saisie, il ne touche
-// au raccourci micro et au serveur local que si leurs réglages ont changé.
+// au raccourci micro que si ses réglages ont changé.
 ipcMain.handle('settings:patch', (_e, patch) => {
   const merged = patchSettings(patch)
   if (patch.stt) registerGlobalPTT()
-  if (patch.localApi) applyLocalApi(merged, askExternal)
   return merged
 })
-ipcMain.handle('localapi:status', () => localApiStatus())
 
 // Export / import de toute la config (transfert vers une autre machine).
 ipcMain.handle('settings:export', async () => {
@@ -876,7 +867,6 @@ app.whenReady().then(() => {
   registerGlobalPTT()
   // Heartbeat anti-perte du raccourci global (toutes les 5 s).
   globalKeyHeartbeat = setInterval(ensureGlobalKeyRegistered, 5000)
-  applyLocalApi(getSettings(), askExternal) // serveur local (VoiceAttack…) si activé
   setupAutoUpdate(() => mainWindow)
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -886,7 +876,6 @@ app.whenReady().then(() => {
 app.on('will-quit', () => {
   micListener?.dispose()
   if (globalKeyHeartbeat) clearInterval(globalKeyHeartbeat)
-  stopLocalApi()
   globalShortcut.unregisterAll()
 })
 

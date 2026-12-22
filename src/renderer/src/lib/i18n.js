@@ -283,20 +283,6 @@ export const EN = {
   "Les mises à jour s'installent automatiquement.": 'Updates install automatically.',
   'Voir les versions': 'View releases',
 
-  // — Tools : serveur local (VoiceAttack) —
-  'Serveur local (VoiceAttack…)': 'Local server (VoiceAttack…)',
-  'Laisse un outil externe envoyer une phrase à LIRA, qui répond à voix haute.':
-    'Let an external tool send a phrase to LIRA, who answers out loud.',
-  'Activer le serveur local': 'Enable the local server',
-  Port: 'Port',
-  '✓ Serveur actif sur le port {port}': '✓ Server running on port {port}',
-  'Serveur arrêté': 'Server stopped',
-  'Teste dans ton navigateur :': 'Test in your browser:',
-  'VoiceAttack : action « Exécuter une application » → curl, avec en paramètre l’URL ci-dessus (texte encodé). Pour de la dictée libre, une inline function HTTP POST sur /ask avec {"text":"…"}.':
-    'VoiceAttack: action "Run an application" → curl, with the URL above as parameter (URL-encoded text). For free dictation, an inline function doing an HTTP POST to /ask with {"text":"…"}.',
-  'Active la voix de LIRA (Réglages → Voix) pour qu’elle réponde à voix haute.':
-    'Enable LIRA\'s voice (Settings → Voice) so she answers out loud.',
-
   // — Tools —
   'Test de connexion…': 'Testing connection…',
   '✓ Connecté — {n} entité(s) détectée(s)': '✓ Connected — {n} entity(ies) detected',

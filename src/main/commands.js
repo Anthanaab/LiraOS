@@ -12,6 +12,7 @@ export function cleanSettings(settings) {
   delete settings.liraDeck
   delete settings.license
   delete settings.licensed
+  delete settings.localApi // ancien serveur local, retiré
   settings.commands = Array.isArray(settings.commands)
     ? settings.commands.filter(command => voiceActionAllowed(command?.action))
     : []

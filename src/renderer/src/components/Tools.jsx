@@ -36,8 +36,6 @@ export default function Tools({ settings, onSave, embedded }) {
   const [hueBusy, setHueBusy] = useState(false)
   const [haStatus, setHaStatus] = useState(null)
   const [haMsg, setHaMsg] = useState(null)
-  const [apiStatus, setApiStatus] = useState(null)
-  const refreshApiStatus = () => window.api.localApi.status().then(setApiStatus)
 
   async function testHa() {
     setHaMsg(t('Test de connexion…'))
@@ -91,10 +89,6 @@ export default function Tools({ settings, onSave, embedded }) {
     loadHueStatus()
     window.api.ha.status().then(setHaStatus)
   }, [])
-  // Le serveur local démarre ou s'arrête à l'enregistrement.
-  useEffect(() => {
-    if (saving.status !== 'pending') refreshApiStatus()
-  }, [saving.status])
 
   async function connectSpotify() {
     setSpotifyBusy(true)
@@ -197,54 +191,6 @@ export default function Tools({ settings, onSave, embedded }) {
 
   return (
     <ScreenShell title={t('Connexions')} embedded={embedded}>
-      {/* Serveur local (VoiceAttack…) */}
-      <Collapsible
-        title={t('Serveur local (VoiceAttack…)')}
-        subtitle={t('Laisse un outil externe envoyer une phrase à LIRA, qui répond à voix haute.')}
-        defaultOpen={draft.localApi?.enabled}
-      >
-        <label className="flex items-center gap-3">
-          <input
-            type="checkbox"
-            checked={!!draft.localApi?.enabled}
-            onChange={(e) => set('localApi.enabled', e.target.checked)}
-            className="h-4 w-4 accent-lira-accent"
-          />
-          <span className="text-sm text-lira-text">{t('Activer le serveur local')}</span>
-        </label>
-
-        <Field label={t('Port')}>
-          <input
-            type="number"
-            value={draft.localApi?.port ?? 8123}
-            onChange={(e) => set('localApi.port', Number(e.target.value) || 8123)}
-            className="input w-32"
-          />
-        </Field>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-lira-muted">
-            {apiStatus?.running
-              ? t('✓ Serveur actif sur le port {port}', { port: apiStatus.port })
-              : t('Serveur arrêté')}
-          </span>
-          <button type="button" onClick={refreshApiStatus} className="persona-btn">
-            {t('Rafraîchir')}
-          </button>
-        </div>
-
-        <div className="space-y-2 rounded-lg border border-lira-border p-3 text-xs text-lira-muted">
-          <p>{t('Teste dans ton navigateur :')}</p>
-          <code className="block break-all rounded bg-lira-bg px-2 py-1 text-lira-text">
-            {`http://127.0.0.1:${draft.localApi?.port || 8123}/ask?text=Statut de la flotte`}
-          </code>
-          <p>
-            {t('VoiceAttack : action « Exécuter une application » → curl, avec en paramètre l’URL ci-dessus (texte encodé). Pour de la dictée libre, une inline function HTTP POST sur /ask avec {"text":"…"}.')}
-          </p>
-          <p>{t('Active la voix de LIRA (Réglages → Voix) pour qu’elle réponde à voix haute.')}</p>
-        </div>
-      </Collapsible>
-
       {/* Recherche web */}
       <Collapsible
         title={t('Recherche web')}

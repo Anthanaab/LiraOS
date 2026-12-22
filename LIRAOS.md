@@ -36,7 +36,7 @@ Application desktop Windows **tout-en-un** pour créer et utiliser un assistant 
 - L'IA appelle les outils automatiquement via function calling
 - Exemples : UEX Corp (Star Citizen), Home Assistant, météo, etc.
 
-### 6. Commandes vocales (module type Voice Attack)
+### 6. Commandes vocales
 - Créer des commandes déclenchées par mots-clés
 - Chaque commande = mot-clé + action (texte envoyé à l'IA, raccourci clavier, URL...)
 - Exemples : "LIRA status" → envoie "Donne-moi le statut de la flotte"
