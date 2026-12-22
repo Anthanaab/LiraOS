@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { dictate, micLabel, prepareMic } from '../lib/dictation.js'
 import { startRecording, micBusy, blobToFloat32Mono16k } from '../lib/mic.js'
 import { stopSpeech } from '../lib/speech.js'
+import { useT } from '../lib/i18n.js'
 
 // Cette prise ne fait que remplir un brouillon. Elle ne passe ni par le chat,
 // ni par l’autorisation des commandes vocales du jeu.
 function Editor({ title, hint, primary, stt, validate, onApply, onClose, allowVariant }) {
+  const t = useT()
   const ref = useRef(null)
   const job = useRef(null)
   const [text, setText] = useState('')
@@ -32,7 +34,7 @@ function Editor({ title, hint, primary, stt, validate, onApply, onClose, allowVa
 
   async function begin() {
     if (job.current) return
-    if (micBusy()) return show('Le micro est déjà utilisé par Lira.')
+    if (micBusy()) return show(t('Le micro est déjà utilisé par Lira.'))
     const current = {}
     job.current = current
     setPhase('Préparation du micro…')
@@ -49,13 +51,13 @@ function Editor({ title, hint, primary, stt, validate, onApply, onClose, allowVa
         if (current !== job.current) return
         discard()
         setPhase('')
-        show('Limite de 10 secondes atteinte. Prise annulée.')
+        show(t('Limite de 10 secondes atteinte. Prise annulée.'))
       }, 10000)
     } catch {
       if (current !== job.current) return
       discard()
       setPhase('')
-      show('Micro indisponible. Vérifie Réglages → Micro.')
+      show(t('Micro indisponible. Vérifie Réglages → Micro.'))
     }
   }
 
@@ -71,16 +73,16 @@ function Editor({ title, hint, primary, stt, validate, onApply, onClose, allowVa
       const audio = await blobToFloat32Mono16k(await rec.stop())
       if (!valid()) return
       if (audio.length < 4000 || audio.length > 192000 || !audio.some((v) => Math.abs(v) > 0.015))
-        return show('Prise trop courte, trop longue ou trop faible. Réessaie.')
+        return show(t('Prise trop courte, trop longue ou trop faible. Réessaie.'))
       const line = await dictate(audio, stt, { prepared: true, deck: true, current: valid })
       if (!valid()) return
       const result = line.replace(/\s+/gu, ' ').trim()
       if (!result || result.length > 120)
-        return show('Phrase vide ou trop longue. Réessaie en quelques mots.')
+        return show(t('Phrase vide ou trop longue. Réessaie en quelques mots.'))
       setText(result)
-      show('Relis la transcription et corrige-la si besoin.')
+      show(t('Relis la transcription et corrige-la si besoin.'))
     } catch {
-      if (valid()) show('Transcription impossible. Vérifie Réglages → Micro ou écris la phrase.')
+      if (valid()) show(t('Transcription impossible. Vérifie Réglages → Micro ou écris la phrase.'))
     } finally {
       if (valid()) {
         job.current = null
@@ -107,7 +109,7 @@ function Editor({ title, hint, primary, stt, validate, onApply, onClose, allowVa
       }}
     >
       <h3 className="text-xl font-semibold">{title}</h3>
-      <p className="text-sm text-slate-300">{hint} Aucun envoi au jeu.</p>
+      <p className="text-sm text-slate-300">{hint} {t('Aucun envoi au jeu.')}</p>
       <div className="voice-capture">
         <button
           type="button"
@@ -115,14 +117,14 @@ function Editor({ title, hint, primary, stt, validate, onApply, onClose, allowVa
           disabled={!!phase && !recording}
           onClick={recording ? finish : begin}
         >
-          {recording ? 'Terminer la dictée' : 'Démarrer la dictée'}
+          {recording ? t('Terminer la dictée') : t('Démarrer la dictée')}
         </button>
-        <span className="text-xs text-slate-300">{micLabel(stt)} · 10 s max.</span>
+        <span className="text-xs text-slate-300">{micLabel(stt, t)} · {t('10 s max.')}</span>
       </div>
       <input
         className="input w-full"
-        aria-label="Texte à vérifier"
-        placeholder="Dicte ou écris ta phrase"
+        aria-label={t('Texte à vérifier')}
+        placeholder={t('Dicte ou écris ta phrase')}
         maxLength={120}
         value={text}
         disabled={!!phase}
@@ -132,7 +134,7 @@ function Editor({ title, hint, primary, stt, validate, onApply, onClose, allowVa
         }}
       />
       <p role="status" className={problem ? 'text-amber-300' : 'text-lira-muted'}>
-        {phase || problem || message}
+        {t(phase) || problem || message}
       </p>
       <div className="flex flex-wrap gap-2">
         <button
@@ -150,7 +152,7 @@ function Editor({ title, hint, primary, stt, validate, onApply, onClose, allowVa
             disabled={!!phase || !value || !!problem}
             onClick={() => apply(true)}
           >
-            Ajouter une variante
+            {t('Ajouter une variante')}
           </button>
         )}
         <button
@@ -161,7 +163,7 @@ function Editor({ title, hint, primary, stt, validate, onApply, onClose, allowVa
             onClose()
           }}
         >
-          Annuler
+          {t('Annuler')}
         </button>
       </div>
     </dialog>

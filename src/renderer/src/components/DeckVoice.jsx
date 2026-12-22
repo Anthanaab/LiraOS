@@ -1,4 +1,5 @@
 import VoiceEntry from './VoiceEntry.jsx'
+import { useT } from '../lib/i18n.js'
 import { micButton } from '../lib/micButton.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { dictionary, phraseKey, chatIntent, chatPhrase } from '../../../shared/deckVoice.js'
@@ -35,6 +36,7 @@ function draftOf(row) {
   }
 }
 export default function DeckVoice({ settings, model, controls, active, initialAction, initialSlot }) {
+  const t = useT()
   const { stt } = settings
   const [profiles, setProfiles] = useState(readProfiles)
   const [slot, setSlot] = useState(() => initialSlot || readSlot())
@@ -105,7 +107,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
     setTraining(false)
     cancel()
     api.voiceOff()
-    setMessage('Voix du jeu désactivée.')
+    setMessage(t('Voix du jeu désactivée.'))
   }
   useEffect(
     () => () => {
@@ -121,7 +123,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
       setArmed(false)
       cancel()
       silence()
-      setMessage('Voix du jeu verrouillée.')
+      setMessage(t('Voix du jeu verrouillée.'))
     }
     wasActive.current = !!active
   }, [active])
@@ -138,7 +140,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
     }
     setPhase('')
     setMessage(
-      ok ? 'Autorisation accordée pour cette session.' : 'Vérifie les commandes et quitte l’édition du Deck.'
+      ok ? t('Autorisation accordée pour cette session.') : t('Vérifie les commandes et quitte l’édition du Deck.')
     )
   }
   function reset() {
@@ -150,22 +152,22 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
   }
   function save(next) {
     try {
-      if (scope === 'ship' && !targetModel) throw Error('Indique le modèle du vaisseau.')
+      if (scope === 'ship' && !targetModel) throw Error(t('Indique le modèle du vaisseau.'))
       const result = replaceProfile(profiles, targetSlot, targetModel, next)
       localStorage.setItem(profileKey, JSON.stringify(result))
       setProfiles(result)
       localStorage.removeItem('lira-deck-voice-v1')
       reset()
-      setMessage('Phrases enregistrées sur ce PC.')
+      setMessage(t('Phrases enregistrées sur ce PC.'))
     } catch (error) {
-      setMessage(error.name === 'Error' ? error.message : 'Stockage local indisponible.')
+      setMessage(error.name === 'Error' ? error.message : t('Stockage local indisponible.'))
     }
   }
   function store() {
     const name = action.trim()
     if (!name) return
     if (controls && !available.some((a) => a.name === name) && !display.some((r) => r.action === name))
-      return setMessage('Choisis une action proposée par le jeu.')
+      return setMessage(t('Choisis une action proposée par le jeu.'))
     save([
       ...own.filter((row) => row.action !== name),
       {
@@ -194,7 +196,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
       if (!next.length) throw Error()
       setPendingImport(next)
     } catch {
-      setMessage('Fichier invalide, vide ou trop volumineux. Profil inchangé.')
+      setMessage(t('Fichier invalide, vide ou trop volumineux. Profil inchangé.'))
     }
   }
   async function toggle(edge = 'toggle', source = 'global') {
@@ -221,11 +223,11 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
         const audio = await blobToFloat32Mono16k(blob)
         if (current.current !== job) return
         if (audio.length < 4000 || audio.length > 192000 || !audio.some((v) => Math.abs(v) > 0.015)) {
-          setMessage('Voix trop faible ou durée incorrecte. Aucun envoi.')
+          setMessage(t('Voix trop faible ou durée incorrecte. Aucun envoi.'))
           return
         }
         const text = await dictate(audio, stt, { prepared: true, deck: true }).catch((error) => {
-          if (current.current === job) setMessage(error.message || 'Transcription impossible.')
+          if (current.current === job) setMessage(error.message || t('Transcription impossible.'))
           return null
         })
         if (text === null) return
@@ -234,7 +236,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
           job.words.get(phraseKey(text)) || (training ? chatIntent(job.words, wake, text, true)?.action : null)
         setDiagnosis({ text, ms: Math.round(performance.now() - started), name })
         if (!name) {
-          setMessage('Phrase non reconnue. Aucun envoi.')
+          setMessage(t('Phrase non reconnue. Aucun envoi.'))
           return
         }
         setPhase(job.live ? 'Demande en cours…' : 'Essai hors jeu…')
@@ -250,10 +252,10 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
           await speaker.current?.say(
             name,
             job.live ? result : refusal ? 'Action bloquée par le jeu' : 'Action acceptée',
-            () => setMessage(status + ' · audio indisponible')
+            () => setMessage(t('{status} · audio indisponible', { status }))
           )
       } catch {
-        if (current.current === job) setMessage('Commande interrompue. Vérifie le jeu avant de réessayer.')
+        if (current.current === job) setMessage(t('Commande interrompue. Vérifie le jeu avant de réessayer.'))
       } finally {
         if (current.current === job) cancel()
       }
@@ -280,7 +282,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
         next.timer = setTimeout(() => {
           if (current.current !== next) return
           cancel()
-          setMessage('Préparation trop longue. Fais un essai au micro avant de réactiver la voix.')
+          setMessage(t('Préparation trop longue. Fais un essai au micro avant de réactiver la voix.'))
           api.voiceOff()
         }, 2000)
       }
@@ -298,12 +300,12 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
       next.timer = setTimeout(() => {
         if (current.current !== next) return
         cancel()
-        setMessage('Écoute annulée après 10 secondes. Aucun envoi.')
+        setMessage(t('Écoute annulée après 10 secondes. Aucun envoi.'))
       }, 10000)
     } catch {
       if (current.current === next) {
         cancel()
-        setMessage('Micro ou session indisponible. Vérifie Réglages → Micro.')
+        setMessage(t('Micro ou session indisponible. Vérifie Réglages → Micro.'))
       }
     }
   }
@@ -318,10 +320,9 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
   return (
     <section className="voice-editor space-y-3">
       <div className="hub-section">
-        <h2>{enabled ? 'Commandes vocales actives' : training ? 'Entraînement vocal' : 'Phrases vocales'}</h2>
+        <h2>{enabled ? t('Commandes vocales actives') : training ? t('Entraînement vocal') : t('Phrases vocales')}</h2>
         <span>
-          {rows.length} action{rows.length <= 1 ? '' : 's'} ·{' '}
-          {settings.personas.find((p) => p.id === settings.activePersonaId)?.name}
+          {t.plural(rows.length, '{count} action', '{count} actions')} · {settings.personas.find((p) => p.id === settings.activePersonaId)?.name}
         </span>
       </div>
       {!enabled && !training && (
@@ -331,7 +332,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
             className="grid min-w-0 grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_1.7fr_auto_auto]"
           >
             <label className="min-w-0">
-              Poste vocal
+              {t('Poste vocal')}
               <select
                 className="input h-11"
                 value={slot}
@@ -349,7 +350,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
               </select>
             </label>
             <label className="min-w-0">
-              Modifier le profil
+              {t('Modifier le profil')}
               <select
                 className="input h-11"
                 value={scope}
@@ -359,14 +360,14 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
                   reset()
                 }}
               >
-                <option value="common">Commun à tous</option>
-                <option value="slot">Ce cockpit</option>
-                <option value="ship">Ce cockpit et ce vaisseau</option>
+                <option value="common">{t('Commun à tous')}</option>
+                <option value="slot">{t('Ce cockpit')}</option>
+                <option value="ship">{t('Ce cockpit et ce vaisseau')}</option>
               </select>
             </label>
             {scope === 'ship' && (
               <label className="col-span-full sm:order-last">
-                Modèle exact
+                {t('Modèle exact')}
                 <input
                   list="knownShips"
                   className="input"
@@ -389,26 +390,24 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
               </label>
             )}
             <button className={btn + ' h-11'} disabled={!own.length} onClick={download}>
-              Exporter le profil
+              {t('Exporter le profil')}
             </button>
             <label
               className={
                 btn + ' flex h-11 cursor-pointer items-center justify-center has-[:disabled]:opacity-40'
               }
             >
-              Importer
+              {t('Importer')}
               <input className="sr-only" type="file" accept=".json" onChange={upload} />
             </label>
           </fieldset>
           <p className="text-xs text-slate-300">
-            Le profil du vaisseau est prioritaire, suivi du cockpit puis du profil commun. L’export inclut
-            uniquement les phrases et réponses du profil choisi.
+            {t('Le profil du vaisseau est prioritaire, suivi du cockpit puis du profil commun. L’export inclut uniquement les phrases et réponses du profil choisi.')}
           </p>
           {pendingImport && (
             <div className="rounded border border-amber-500 p-2">
               <p>
-                Remplacer les {own.length} actions de ce profil ? Vérifie les phrases et réponses avant
-                activation.
+                {t('Remplacer les {count} actions de ce profil ? Vérifie les phrases et réponses avant activation.', { count: own.length })}
               </p>
               <div className="max-h-32 overflow-auto">
                 {pendingImport.map((r) => (
@@ -418,10 +417,10 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
                 ))}
               </div>
               <button className={btn} onClick={() => save(pendingImport)}>
-                Confirmer l’import
+                {t('Confirmer l’import')}
               </button>
               <button className={btn} onClick={() => setPendingImport(null)}>
-                Annuler l’import
+                {t('Annuler l’import')}
               </button>
             </div>
           )}
@@ -431,11 +430,11 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
           >
             <div className="grid gap-3 sm:grid-cols-2">
               <label>
-                Action API
+                {t('Action API')}
                 <input
                   className="input"
                   list="sc-actions"
-                  placeholder="Identifiant ou recherche en jeu"
+                  placeholder={t('Identifiant ou recherche en jeu')}
                   value={action}
                   maxLength={160}
                   onChange={(e) => {
@@ -448,18 +447,18 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
                 <datalist id="sc-actions">
                   {available.map((a) => (
                     <option key={a.name} value={a.name}>
-                      {a.group}
+                      {t.message(a.group)}
                     </option>
                   ))}
                 </datalist>
               </label>
               <label>
-                Phrase vocale
+                {t('Phrase vocale')}
                 <input
                   className="input"
                   value={phrase}
                   maxLength={120}
-                  placeholder="Allume les phares"
+                  placeholder={t('Allume les phares')}
                   onChange={(e) => setDraft({ ...draft, phrase: e.target.value })}
                 />
               </label>
@@ -467,21 +466,21 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
             <div className="flex flex-wrap gap-3 items-center">
               <VoiceEntry
                 stt={stt}
-                title="Dicter ma commande"
-                label="Dicter ma commande"
+                title={t('Dicter ma commande')}
+                label={t('Dicter ma commande')}
                 hint={
-                  'Prononce la commande sans « ' + wake + ' ». Tu pourras la corriger avant de l’enregistrer.'
+                  t('Prononce la commande sans « {wake} ». Tu pourras la corriger avant de l’enregistrer.', { wake })
                 }
-                primary={phrase.trim() ? 'Remplacer la phrase' : 'Utiliser cette phrase'}
+                primary={phrase.trim() ? t('Remplacer la phrase') : t('Utiliser cette phrase')}
                 allowVariant={!!phrase.trim() && split(draft.aliases).length < 11}
                 validate={(value) => {
                   const key = phraseKey(value)
-                  if (!/\p{L}/u.test(key)) return 'Utilise des lettres et des espaces.'
-                  if (!chatPhrase(value, wake)) return 'Retire le mot d’appel « ' + wake + ' ».'
-                  if ([phrase, ...split(draft.aliases)].some((t) => phraseKey(t) === key))
-                    return 'Cette formulation existe déjà.'
+                  if (!/\p{L}/u.test(key)) return t('Utilise des lettres et des espaces.')
+                  if (!chatPhrase(value, wake)) return t('Retire le mot d’appel « {wake} ».', { wake })
+                  if ([phrase, ...split(draft.aliases)].some((line) => phraseKey(line) === key))
+                    return t('Cette formulation existe déjà.')
                   if (words.has(key) && words.get(key) !== action.trim())
-                    return 'Déjà utilisé pour ' + words.get(key) + '.'
+                    return t('Déjà utilisé pour {action}.', { action: words.get(key) })
                 }}
                 onApply={(value, variant) => {
                   setDraft(
@@ -489,18 +488,17 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
                       ? { ...draft, aliases: [...split(draft.aliases), value].join('\n') }
                       : { ...draft, phrase: value }
                   )
-                  setMessage('Vérifie le brouillon puis clique sur « Enregistrer la phrase ».')
+                  setMessage(t('Vérifie le brouillon puis clique sur « Enregistrer la phrase ».'))
                 }}
               />
               <p className="text-xs text-slate-300 flex-1 min-w-48">
-                Enregistre la phrase sans « {wake} ». Dans le chat, glisse ces mots dans ta phrase. « {wake} » reste facultatif.
+                {t('Enregistre la phrase sans « {wake} ». Dans le chat, glisse ces mots dans ta phrase. « {wake} » reste facultatif.', { wake })}
               </p>
             </div>
             {editing && (
               <>
                 <p className="text-xs text-slate-300">
-                  Une variante par ligne. Jusqu’à 11 formulations supplémentaires et 6 réponses de chaque
-                  type. Laisse les réponses vides pour utiliser les messages standard.
+                  {t('Une variante par ligne. Jusqu’à 11 formulations supplémentaires et 6 réponses de chaque type. Laisse les réponses vides pour utiliser les messages standard.')}
                 </p>
                 <div className="grid gap-2 sm:grid-cols-3">
                   {[
@@ -509,11 +507,11 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
                     ['refused', 'En cas de refus', 'Action refusée, capitaine.']
                   ].map(([key, title, example]) => (
                     <label key={key}>
-                      {title}
+                      {t(title)}
                       <textarea
                         rows={3}
                         className="input"
-                        placeholder={example}
+                        placeholder={t(example)}
                         value={draft[key]}
                         onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
                       />
@@ -524,11 +522,11 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
             )}
             <div className="flex flex-wrap gap-2">
               <button className="primary" disabled={!action.trim() || !phrase.trim()} onClick={store}>
-                Enregistrer la phrase
+                {t('Enregistrer la phrase')}
               </button>
               {editing && (
                 <button className={btn} onClick={reset}>
-                  Annuler
+                  {t('Annuler')}
                 </button>
               )}
             </div>
@@ -537,7 +535,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
       )}
       {editing && message && (
         <p role="status" className="text-amber-300">
-          {message}
+          {t.message(message)}
         </p>
       )}
       {!editing && (
@@ -551,7 +549,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
                 <span className="flex-1 break-words">
                   <strong>{[row.phrase, ...row.aliases].join(' / ')}</strong> · {row.action}
                 </span>
-                <span className="text-xs">{catalog.has(row.action) ? 'Disponible' : 'Hors catalogue'}</span>
+                <span className="text-xs">{catalog.has(row.action) ? t('Disponible') : t('Hors catalogue')}</span>
                 {!enabled && !busy && !training && !pendingImport && (
                   <>
                     <button
@@ -561,11 +559,11 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
                         setDraft(draftOf(row))
                       }}
                     >
-                      {own.includes(row) ? 'Modifier' : 'Personnaliser'}
+                      {own.includes(row) ? t('Modifier') : t('Personnaliser')}
                     </button>
                     {own.includes(row) && (
                       <button className={btn} onClick={() => save(own.filter((r) => r !== row))}>
-                        Supprimer
+                        {t('Supprimer')}
                       </button>
                     )}
                   </>
@@ -574,15 +572,15 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
             ))}
           </div>
           <div className="hub-section">
-            <h2>{enabled ? 'Micro en jeu' : 'Essai hors jeu'}</h2>
+            <h2>{enabled ? t('Micro en jeu') : t('Essai hors jeu')}</h2>
             <span>
-              Cockpit {slot} · {selectedModel || 'tous vaisseaux'}
+              Cockpit {slot} · {selectedModel || t('tous vaisseaux')}
             </span>
           </div>
-          {wrongShip && <p>Ce modèle n’est pas détecté. Seul l’entraînement est disponible.</p>}
+          {wrongShip && <p>{t('Ce modèle n’est pas détecté. Seul l’entraînement est disponible.')}</p>}
           {!!rows.length && !enabled && (
             <label className="block">
-              Essai écrit sans envoi
+              {t('Essai écrit sans envoi')}
               <input
                 className="input mt-2"
                 value={preview}
@@ -591,17 +589,15 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
               />
               {preview && (
                 <span className="block mt-2 font-mono text-lira-accent">
-                  {match || 'Aucune correspondance'}
+                  {match || t('Aucune correspondance')}
                 </span>
               )}
             </label>
           )}
           <p className="work-hint">
-            <strong>{micLabel(stt)}</strong> · Réglages → Micro. Reste sur cet écran pendant l’écoute.{' '}
-            {stt.hold
-              ? 'Maintiens le micro et relâche pour terminer.'
-              : 'Appuie pour parler puis de nouveau pour terminer.'}{' '}
-            Limite de 10 s. Reconnaissance expérimentale, sans validation de CIG.
+            <strong>{micLabel(stt, t)}</strong> · {t('Réglages → Micro. Reste sur cet écran pendant l’écoute.')} {stt.hold
+              ? t('Maintiens le micro et relâche pour terminer.')
+              : t('Appuie pour parler puis de nouveau pour terminer.')} {t('Limite de 10 s. Reconnaissance expérimentale, sans validation de CIG.')}
           </p>
           {!enabled && !training && (
             <label className="block rounded-lg bg-lira-bg/60 p-3 text-xs text-slate-300">
@@ -614,10 +610,10 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
                   setAudioEnabled(e.target.checked)
                 }}
               />{' '}
-              <strong>Réponses vocales du personnage</strong> ·{' '}
+              <strong>{t('Réponses vocales du personnage')}</strong> ·{' '}
               {voice?.engine === 'windows'
-                ? 'Les réponses sont lues par Windows sur ce PC.'
-                : 'À l’activation ou en entraînement, Edge TTS reçoit les textes de réponse standard et personnalisés. N’inscris aucun secret.'}
+                ? t('Les réponses sont lues par Windows sur ce PC.')
+                : t('À l’activation ou en entraînement, Edge TTS reçoit les textes de réponse standard et personnalisés. N’inscris aucun secret.')}
             </label>
           )}
           {!enabled && (
@@ -637,12 +633,12 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
                   setTraining(!training)
                 }}
               >
-                {training ? 'Quitter l’entraînement' : 'Entraînement avec le personnage'}
+                {training ? t('Quitter l’entraînement') : t('Entraînement avec le personnage')}
               </button>
               {training && (
                 <>
                   <strong>
-                    Simulation · aucun envoi au jeu · « {wake} » facultatif au début ou à la fin
+                    {t('Simulation · aucun envoi au jeu · « {wake} » facultatif au début ou à la fin', { wake })}
                   </strong>
                   <label>
                     <input
@@ -650,8 +646,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
                       checked={refusal}
                       disabled={busy}
                       onChange={(e) => setRefusal(e.target.checked)}
-                    />{' '}
-                    Simuler un refus
+                    /> {t('Simuler un refus')}
                   </label>
                   {audioEnabled && (
                     <button
@@ -659,15 +654,15 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
                       disabled={busy || !match}
                       onClick={() => {
                         speaker.current?.stop()
-                        setMessage('Essai écrit · aucun envoi')
+                        setMessage(t('Essai écrit · aucun envoi'))
                         speaker.current?.say(
                           match,
                           refusal ? 'Action bloquée par le jeu' : 'Action acceptée',
-                          () => setMessage('Essai écrit · audio indisponible')
+                          () => setMessage(t('Essai écrit · audio indisponible'))
                         )
                       }}
                     >
-                      Écouter la réponse à l’essai écrit
+                      {t('Écouter la réponse à l’essai écrit')}
                     </button>
                   )}
                 </>
@@ -678,7 +673,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
             {!training &&
               (enabled ? (
                 <button className={btn} onClick={disable}>
-                  Désactiver la voix du jeu
+                  {t('Désactiver la voix du jeu')}
                 </button>
               ) : (
                 <button
@@ -687,7 +682,7 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
                   disabled={busy || editing || !eligible.length || wrongShip || !!pendingImport}
                   onClick={arm}
                 >
-                  Activer la voix du jeu ({eligible.length})
+                  {t('Activer la voix du jeu ({count})', { count: eligible.length })}
                 </button>
               ))}
             <button
@@ -703,26 +698,26 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
             >
               {stt.hold
                 ? phase === 'Écoute en cours'
-                  ? 'Relâcher pour terminer'
+                  ? t('Relâcher pour terminer')
                   : enabled
-                    ? 'Maintenir pour parler au jeu'
-                    : 'Maintenir pour tester'
+                    ? t('Maintenir pour parler au jeu')
+                    : t('Maintenir pour tester')
                 : phase === 'Écoute en cours'
                   ? enabled
-                    ? 'Terminer et envoyer'
-                    : 'Terminer le test'
+                    ? t('Terminer et envoyer')
+                    : t('Terminer le test')
                   : enabled
-                    ? 'Parler au jeu'
-                    : 'Tester au micro'}
+                    ? t('Parler au jeu')
+                    : t('Tester au micro')}
             </button>
             {busy && phase !== 'Demande en cours…' && (
               <button className={btn} onClick={cancel}>
-                Annuler l’écoute
+                {t('Annuler l’écoute')}
               </button>
             )}
             {enabled && (
               <strong className="text-lira-accent">
-                {stt.globalKey || 'Raccourci à définir dans Réglages → Micro'} · API uniquement
+                {stt.globalKey || t('Raccourci à définir dans Réglages → Micro')} · {t('API uniquement')}
               </strong>
             )}
           </div>
@@ -731,17 +726,15 @@ export default function DeckVoice({ settings, model, controls, active, initialAc
               type="checkbox"
               checked={showDiagnostics}
               onChange={(e) => setShowDiagnostics(e.target.checked)}
-            />{' '}
-            Afficher le diagnostic local
+            /> {t('Afficher le diagnostic local')}
           </label>
           {showDiagnostics && diagnosis && (
             <p className="break-words text-xs">
-              Entendu « {diagnosis.text || '—'} » · {diagnosis.name || 'Sans correspondance'} · {diagnosis.ms}{' '}
-              ms
+              {t('Entendu « {text} »', { text: diagnosis.text || '—' })} · {diagnosis.name || t('Sans correspondance')} · {diagnosis.ms} ms
             </p>
           )}
           <p role="status" className="text-lira-accent">
-            {phase || message}
+            {t.message(phase || message)}
           </p>
         </>
       )}

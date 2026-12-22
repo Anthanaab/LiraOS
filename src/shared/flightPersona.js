@@ -96,7 +96,7 @@ export function pickClip(options, positions, notice, preview) {
 }
 
 // Les packs Edge existants restent utilisables tant que la nouvelle annonce est désactivée.
-export function scriptFor(options, withRecharge = false) {
+export function scriptFor(options, withRecharge = false, faceName = (face) => face) {
   const lines = {}
   for (const key of keys) {
     if (!withRecharge && key === 'recharge') continue
@@ -106,7 +106,7 @@ export function scriptFor(options, withRecharge = false) {
     if (unique.has('') || unique.size !== phrases.length) return null
     for (const [index, text] of phrases.entries()) {
       for (const face of key === 'shield' ? shieldFaces : ['']) {
-        const line = key === 'shield' ? text.replaceAll('{face}', face) : text
+        const line = key === 'shield' ? text.replaceAll('{face}', faceName(face)) : text
         if (/[{}]/.test(line)) return null
         lines[clipKey(key, face, index)] = line
       }

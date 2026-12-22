@@ -631,13 +631,13 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
       if (job.take) {
         job.take.id = await job.take.id
         if (micJob.current !== job) return
-        if (!job.take.id) throw Error('Commandes verrouillées')
+        if (!job.take.id) throw Error(t('Commandes verrouillées'))
       }
       if (source != null) {
         job.timer = setTimeout(() => {
           if (micJob.current !== job) return
           abortMic()
-          setError('Écoute annulée après 10 secondes. Aucun envoi.')
+          setError(t('Écoute annulée après 10 secondes. Aucun envoi.'))
         }, 10000)
       }
       const rec = await startRecording()
@@ -709,7 +709,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
       }
     } catch (err) {
       if (micJob.current !== job) return
-      setError(t('Transcription échouée : {error}', { error: err.message || err }))
+      setError(t('Transcription échouée : {error}', { error: t.message(err.message) || err }))
     } finally {
       if (micJob.current === job) abortMic()
     }
@@ -890,7 +890,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
             <div className="text-center">
               <h2 className="text-sm font-semibold text-lira-text">{activePersona.name || t('Assistant')}</h2>
               <p className="text-xs text-lira-muted">
-                {settings.model ? settings.provider + ' · ' + settings.model : 'Modèle à configurer'}
+                {settings.model ? settings.provider + ' · ' + settings.model : t('Modèle à configurer')}
               </p>
               {activePersona.live2dModel && live2dError && (
                 <p className="mt-1 text-xs text-red-400">{t('Live2D : {error}', { error: live2dError })}</p>
@@ -926,7 +926,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
               <h1 className="text-sm font-semibold text-lira-text">{headerName || t('Assistant')}</h1>
             )}
             <p className="text-xs text-lira-muted">
-              {settings.model ? settings.provider + ' · ' + settings.model : 'Modèle à configurer'}
+              {settings.model ? settings.provider + ' · ' + settings.model : t('Modèle à configurer')}
             </p>
           </div>
         </div>
@@ -986,11 +986,11 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
             <div className="voice-orbit" aria-hidden="true">{[8,14,25,12,32,46,22,55,34,17,31,16,10].map((h,i)=><i key={i} style={{height:h}} />)}</div>
             <p className="eyebrow">{messages[0]?.content || 'Conversation'}</p>
             <h2>{headerName || t('Assistant')}</h2>
-            <p>Écris un message ou utilise le micro pour commencer.</p>
+            <p>{t('Écris un message ou utilise le micro pour commencer.')}</p>
             <div>
-              {!settings.model && <button className="primary" onClick={onOpenSettings}>Choisir un modèle</button>}
-              <button onClick={onCommands}>Configurer les phrases</button>
-              <button onClick={onCockpit}>Accéder au cockpit</button>
+              {!settings.model && <button className="primary" onClick={onOpenSettings}>{t('Choisir un modèle')}</button>}
+              <button onClick={onCommands}>{t('Configurer les phrases')}</button>
+              <button onClick={onCockpit}>{t('Accéder au cockpit')}</button>
             </div>
           </section>
         )}
@@ -1205,7 +1205,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
             {...micButton(settings.stt?.hold, toggleMic)}
             disabled={transcribing}
             title={
-              settings.stt?.hold ? 'Maintenir pour parler, relâcher pour terminer' : recording
+              settings.stt?.hold ? t('Maintenir pour parler, relâcher pour terminer') : recording
                 ? t('Arrêter la dictée')
                 : settings.stt?.globalKey
                   ? t('Parler (ou raccourci {key})', { key: settings.stt.globalKey })
@@ -1242,7 +1242,7 @@ export default function Chat({ settings, onSave, onOpenSettings, pendingAsk, onA
             }}
             onKeyDown={onKeyDown}
             rows={1}
-            placeholder={t('Écrire un message…')} title="Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne"
+            placeholder={t('Écrire un message…')} title={t('Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne')}
             className="flex-1 resize-none rounded-lg border border-lira-border bg-lira-panel px-4 py-3 text-sm text-lira-text placeholder:text-lira-muted focus:border-lira-accent focus:outline-none"
           />
           {streaming ? (

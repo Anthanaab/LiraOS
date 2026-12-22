@@ -94,7 +94,7 @@ export function flightAlerts() {
         face,
         text: (row.text.trim() || alertSettings()[key].text)
           .replaceAll('{niveau}', String(level))
-          .replaceAll('{face}', face)
+          .replaceAll('{face}', options.faces?.[face] ?? face)
       })
     }
     if (ship !== data.model) {

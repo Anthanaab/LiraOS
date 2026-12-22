@@ -1,15 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import { metrics, flightCurve, fleetStats } from '../../../shared/debrief.js'
+import { useT } from '../lib/i18n.js'
 const api = window.api.starCitizen
-const value = (n, unit) =>
-  Number.isFinite(n) ? Number(n.toFixed(1)).toLocaleString('fr-FR') + ' ' + unit : '—'
-const points = (n) => value(n == null ? null : 100 * n, 'pts')
+// Nombres et dates suivent la langue de l’interface.
+function useFormats() {
+  const t = useT()
+  const value = (n, unit) =>
+    Number.isFinite(n) ? Number(n.toFixed(1)).toLocaleString(t.locale) + ' ' + unit : '—'
+  const points = (n) => value(n == null ? null : 100 * n, 'pts')
+  const date = (start) => new Date(start).toLocaleString(t.locale)
+  return { t, value, points, date }
+}
 function elapsed(ms) {
   return [Math.floor(ms / 3600000), Math.floor(ms / 60000) % 60, Math.floor(ms / 1000) % 60]
     .map((n) => String(n).padStart(2, '0'))
     .join(':')
 }
 function FlightPlot({ flight }) {
+  const { t, value } = useFormats()
   const [key, select] = useState('shield')
   const curve = flightCurve(flight, key)
   const [title, unit] = metrics[key]
@@ -17,20 +25,20 @@ function FlightPlot({ flight }) {
     <div>
       <div className="flex items-center justify-between text-xs text-lira-muted">
         <select
-          aria-label="Courbe de vol"
+          aria-label={t('Courbe de vol')}
           className="input !w-auto"
           value={key}
           onChange={(e) => select(e.target.value)}
         >
           {Object.entries(metrics).map(([k, [name]]) => (
             <option key={k} value={k}>
-              {name}
+              {t(name)}
             </option>
           ))}
         </select>
         {curve && (
           <span>
-            {value(curve.low, unit)} à {value(curve.high, unit)}
+            {t('{low} à {high}', { low: value(curve.low, unit), high: value(curve.high, unit) })}
           </span>
         )}
         <span>{elapsed(flight.duration)}</span>
@@ -40,7 +48,7 @@ function FlightPlot({ flight }) {
           viewBox="0 -3 600 106"
           preserveAspectRatio="none"
           role="img"
-          aria-label={'Évolution · ' + title}
+          aria-label={t('Évolution · {title}', { title: t(title) })}
           className="mt-1 h-24 w-full rounded-lg bg-lira-bg"
         >
           <path stroke="currentColor" opacity=".17" d="M0 0H600 M0 50H600 M0 100H600" />
@@ -55,13 +63,14 @@ function FlightPlot({ flight }) {
           />
         </svg>
       ) : (
-        <p>Aucune mesure enregistrée pour cette courbe.</p>
+        <p>{t('Aucune mesure enregistrée pour cette courbe.')}</p>
       )}
     </div>
   )
 }
 
 function SummaryTable({ rows }) {
+  const { t, value, points, date } = useFormats()
   return (
     <div className="overflow-auto">
       <table className="w-full text-right tabular-nums whitespace-nowrap text-xs">
@@ -69,7 +78,7 @@ function SummaryTable({ rows }) {
           <tr>
             {['Vaisseau', 'Durée', 'Vitesse max.', 'Hydrogène', 'Quantique', 'Dégâts'].map((h) => (
               <th className="p-2 first:text-left" key={h}>
-                {h}
+                {t(h)}
               </th>
             ))}
           </tr>
@@ -78,10 +87,10 @@ function SummaryTable({ rows }) {
           {rows.map((r, i) => (
             <tr key={i} className="border-t border-lira-border">
               <td className="p-2 text-left">
-                {r.model || 'Inconnu'} ·{' '}
+                {r.model || t('Inconnu')} ·{' '}
                 {r.count
-                  ? r.count + ' vol' + (r.count > 1 ? 's' : '')
-                  : new Date(r.start).toLocaleString('fr-FR')}
+                  ? t.plural(r.count, '{count} vol', '{count} vols')
+                  : date(r.start)}
               </td>
               <td>{elapsed(r.duration)}</td>
               <td>{value(r.maxSpeed, 'm/s')}</td>
@@ -96,6 +105,7 @@ function SummaryTable({ rows }) {
   )
 }
 function Debrief({ chosen, flights }) {
+  const { t, date } = useFormats()
   const [id, choose] = useState('')
   const other = flights.find((f) => f.start === Number(id) && f !== chosen)
   return (
@@ -103,18 +113,18 @@ function Debrief({ chosen, flights }) {
       <FlightPlot flight={chosen} />
       {flights.length > 1 && (
         <label className="flex items-center gap-2 flex-wrap">
-          Comparer ce vol à
+          {t('Comparer ce vol à')}
           <select
             className="input !w-auto max-w-full"
             value={other?.start ?? ''}
             onChange={(e) => choose(e.target.value)}
           >
-            <option value="">Choisir un autre vol</option>
+            <option value="">{t('Choisir un autre vol')}</option>
             {flights
               .filter((f) => f !== chosen)
               .map((f) => (
                 <option value={f.start} key={f.start}>
-                  {new Date(f.start).toLocaleString('fr-FR')} · {f.model || 'Inconnu'}
+                  {date(f.start)} · {f.model || t('Inconnu')}
                 </option>
               ))}
           </select>
@@ -122,15 +132,16 @@ function Debrief({ chosen, flights }) {
       )}
       {other && <SummaryTable rows={[chosen, other]} />}
       <details>
-        <summary className="cursor-pointer">Totaux par modèle · vols conservés</summary>
+        <summary className="cursor-pointer">{t('Totaux par modèle · vols conservés')}</summary>
         <SummaryTable rows={fleetStats(flights)} />
-        <p className="text-xs text-lira-muted">Seules les mesures disponibles contribuent aux totaux.</p>
+        <p className="text-xs text-lira-muted">{t('Seules les mesures disponibles contribuent aux totaux.')}</p>
       </details>
-      <h3 className="font-semibold">Dégâts et événements · les plus récents en premier</h3>
+      <h3 className="font-semibold">{t('Dégâts et événements · les plus récents en premier')}</h3>
     </>
   )
 }
 export function FlightJournal({ data }) {
+  const { t, value, points, date } = useFormats()
   const [state, set] = useState(null),
     [selected, select] = useState(null),
     [opened, toggle] = useState(false)
@@ -157,11 +168,11 @@ export function FlightJournal({ data }) {
   return (
     <div className="module space-y-3 text-sm">
       <div className="flex flex-wrap gap-3 justify-between items-center">
-        <h2 className="font-semibold text-base">Approche</h2>
+        <h2 className="font-semibold text-base">{t('Approche')}</h2>
         <span className={a?.rapid || a?.near ? 'text-amber-300' : 'text-lira-accent'}>
-          {data.simulation ? 'Simulation · ' : ''}
-          {a?.label ?? 'En attente'}
-          {a?.near ? ' · Terrain proche' : ''}
+          {data.simulation ? t('Simulation') + ' · ' : ''}
+          {t.message(a?.label ?? 'En attente')}
+          {a?.near ? ' · ' + t('Terrain proche') : ''}
         </span>
       </div>
       <div className="flex gap-x-6 flex-wrap tabular-nums">
@@ -169,17 +180,17 @@ export function FlightJournal({ data }) {
           Radar <b>{value(a?.radar, 'm')}</b>
         </span>
         <span>
-          Altitude mer <b>{value(data.altitude, 'm')}</b>
+          {t('Altitude mer')} <b>{value(data.altitude, 'm')}</b>
         </span>
         <span>
-          Vitesse verticale <b>{value(data.verticalSpeed, 'm/s')}</b>
+          {t('Vitesse verticale')} <b>{value(data.verticalSpeed, 'm/s')}</b>
         </span>
         <span>
-          Train <b>{a?.gear ?? '—'}</b>
+          {t('Train')} <b>{t.message(a?.gear ?? '—')}</b>
         </span>
       </div>
       <label className="flex flex-wrap items-center gap-3">
-        Descente rapide au-delà de
+        {t('Descente rapide au-delà de')}
         <select
           className="input !w-auto"
           value={limit}
@@ -192,7 +203,7 @@ export function FlightJournal({ data }) {
           ))}
         </select>
         <span className="text-lira-muted text-xs">
-          Le radar mesure le terrain sous le vaisseau. Une plateforme peut être plus haute.
+          {t('Le radar mesure le terrain sous le vaisseau. Une plateforme peut être plus haute.')}
         </span>
       </label>
       <details
@@ -200,35 +211,33 @@ export function FlightJournal({ data }) {
         className="pt-3 border-t border-lira-border space-y-3"
       >
         <summary className="cursor-pointer font-semibold">
-          Boîte noire · {enabled ? 'Activée' : 'Désactivée'}
+          {t('Boîte noire')} · {enabled ? t('Activée') : t('Désactivée')}
         </summary>
         <label className="block">
-          <input type="checkbox" checked={enabled} onChange={(e) => refresh({ enabled: e.target.checked })} />{' '}
-          Conserver mes 20 derniers vols sur ce PC
+          <input type="checkbox" checked={enabled} onChange={(e) => refresh({ enabled: e.target.checked })} /> {t('Conserver mes 20 derniers vols sur ce PC')}
         </label>
         <p className="text-xs text-lira-muted">
-          Jeu local uniquement. Les coupures interrompent les courbes. Consommation et dégâts en points de
-          pourcentage cumulés, hors pleins et réparations.
+          {t('Jeu local uniquement. Les coupures interrompent les courbes. Consommation et dégâts en points de pourcentage cumulés, hors pleins et réparations.')}
         </p>
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{t.message(error)}</p>}
         {chosen ? (
           <>
             <div className="flex items-center gap-3 flex-wrap">
               <select
                 className="input !w-auto max-w-full"
-                aria-label="Vol archivé"
+                aria-label={t('Vol archivé')}
                 value={chosen.start}
                 onChange={(e) => select(Number(e.target.value))}
               >
                 {flights.map((f, i) => (
                   <option key={f.start} value={f.start}>
-                    {new Date(f.start).toLocaleString('fr-FR')} · {f.model || 'Vaisseau'}
-                    {i === 0 && active ? ' · En cours' : ''}
+                    {date(f.start)} · {f.model || t('Vaisseau')}
+                    {i === 0 && active ? ' · ' + t('En cours') : ''}
                   </option>
                 ))}
               </select>
               <button className="persona-btn" onClick={() => ask(!confirm)}>
-                {confirm ? 'Annuler' : 'Effacer les vols'}
+                {confirm ? t('Annuler') : t('Effacer les vols')}
               </button>
               {confirm && (
                 <button
@@ -238,7 +247,7 @@ export function FlightJournal({ data }) {
                     refresh('clear')
                   }}
                 >
-                  Confirmer la suppression
+                  {t('Confirmer la suppression')}
                 </button>
               )}
             </div>
@@ -250,7 +259,7 @@ export function FlightJournal({ data }) {
                 ['Dégâts', points(chosen.damage)]
               ].map(([label, v]) => (
                 <div key={label} className="rounded-lg bg-lira-bg p-3">
-                  <span className="block text-xs text-lira-muted">{label}</span>
+                  <span className="block text-xs text-lira-muted">{t(label)}</span>
                   <b className="text-lg tabular-nums">{v}</b>
                 </div>
               ))}
@@ -258,20 +267,20 @@ export function FlightJournal({ data }) {
             <Debrief chosen={chosen} flights={flights} />
             <div className="max-h-44 overflow-auto">
               {chosen.events.length === 0
-                ? 'Aucune alerte'
+                ? t('Aucune alerte')
                 : chosen.events
                     .slice()
                     .reverse()
                     .map(({ at, label }, i) => (
                       <div key={i} className={label.startsWith('Coque ·') ? 'text-amber-300' : ''}>
                         <time className="text-lira-accent font-mono mr-3">{elapsed(at)}</time>
-                        {label}
+                        {t.message(label)}
                       </div>
                     ))}
             </div>
           </>
         ) : (
-          <p>Aucun vol enregistré</p>
+          <p>{t('Aucun vol enregistré')}</p>
         )}
       </details>
     </div>

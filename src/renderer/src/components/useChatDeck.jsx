@@ -3,6 +3,7 @@ import { chatIntent, chatPhrase, dictionary, phraseKey, wakeKey } from '../../..
 import { localMic, micLabel } from '../lib/dictation.js'
 import { displayIntent, reportIntent, flightReport, questions } from '../../../shared/flightReports.js'
 import { speak, stopSpeech } from '../lib/speech.js'
+import { useT } from '../lib/i18n.js'
 import { effective } from '../../../shared/copilot.js'
 import {
   audioPreference,
@@ -29,6 +30,7 @@ function chatRows(rows, actions, wake) {
 }
 
 export function useChatDeck({ draft, persona, voiceName, stt, busy, abortMic, onCommands, onCockpit }) {
+  const t = useT()
   const [wake, setWake] = useState(() => readWake(persona))
   const useAudio = () =>
     voiceName?.engine === 'windows'
@@ -86,7 +88,7 @@ export function useChatDeck({ draft, persona, voiceName, stt, busy, abortMic, on
       voiceName?.engine === 'windows' ? voiceName : { engine: 'windows', language: 'fr-FR', rate: 1 }
     void speak(line, voice)
       .catch(() => {
-        if (reading.current === token) setNotice(line + ' · Audio Windows indisponible')
+        if (reading.current === token) setNotice(line + ' · ' + t('Audio Windows indisponible'))
       })
       .finally(() => {
         if (reading.current === token) reading.current = null
@@ -147,7 +149,7 @@ export function useChatDeck({ draft, persona, voiceName, stt, busy, abortMic, on
           !next.actions.length ||
           (before.ready && !state?.voiceActive))
       )
-        off('Autorisation interrompue.')
+        off(t('Autorisation interrompue.'))
       timer = setTimeout(refresh, session.current ? 400 : 800)
     }
     refresh()
@@ -191,7 +193,7 @@ export function useChatDeck({ draft, persona, voiceName, stt, busy, abortMic, on
     const text = draft.trim()
     if (!typed || busy) return
     if (!armed || !typed.action) {
-      setNotice(hint || 'Commande ambiguë · aucun envoi.')
+      setNotice(hint || t('Commande ambiguë · aucun envoi.'))
       return
     }
     const grant = prepareGrant()
@@ -227,11 +229,11 @@ export function useChatDeck({ draft, persona, voiceName, stt, busy, abortMic, on
     }
     if (!grant)
       return feedback(
-        paused ? 'Commandes vocales en pause.' : hint || 'Cockpit indisponible. Répète la commande.'
+        paused ? t('Commandes vocales en pause.') : hint || t('Cockpit indisponible. Répète la commande.')
       )
-    if (!intent) return feedback('Commande non reconnue.')
+    if (!intent) return feedback(t('Commande non reconnue.'))
     if (intent.action && !grant.allowed.has(intent.action))
-      return feedback('Action indisponible pour ce vaisseau · aucun envoi.')
+      return feedback(t('Action indisponible pour ce vaisseau · aucun envoi.'))
     setDiagnosis({ text, typed: take.typed, action: intent.action, ms: Math.round(ms) })
     if (take.typed && audioEnabled && !grant.speaker) grant.speaker = prepareReplies(eligible, voiceName)
     const result =
@@ -253,7 +255,7 @@ export function useChatDeck({ draft, persona, voiceName, stt, busy, abortMic, on
     await grant.speaker?.say(
       intent.action,
       result,
-      () => setNotice(result + ' · audio indisponible'),
+      () => setNotice(result + ' · ' + t('audio indisponible')),
       !!intent.remainder
     )
     if (session.current !== grant) return true
@@ -262,28 +264,28 @@ export function useChatDeck({ draft, persona, voiceName, stt, busy, abortMic, on
 
   function nextStep() {
     if (!wakeKey(wake))
-      return ['Choisis un seul mot, sans ponctuation.', 'Choisir le mot', () => setOpened(true)]
-    if (!hasProfiles) return ['Associe une phrase à une action du jeu.', 'Gérer les phrases', onCommands]
-    if (!game) return ['Vérification du cockpit…']
+      return [t('Choisis un seul mot, sans ponctuation.'), t('Choisir le mot'), () => setOpened(true)]
+    if (!hasProfiles) return [t('Associe une phrase à une action du jeu.'), t('Gérer les phrases'), onCommands]
+    if (!game) return [t('Vérification du cockpit…')]
     if (!game.connected)
-      return ['Connecte Star Citizen pour utiliser tes phrases.', 'Ouvrir le cockpit', onCockpit]
-    if (game.editing) return ['Termine le test ou la modification dans le Studio.']
-    if (game.pending) return ['Vérification des actions du jeu…']
+      return [t('Connecte Star Citizen pour utiliser tes phrases.'), t('Ouvrir le cockpit'), onCockpit]
+    if (game.editing) return [t('Termine le test ou la modification dans le Studio.')]
+    if (game.pending) return [t('Vérification des actions du jeu…')]
     if (!game.actions.length)
-      return [game.error || 'Active les commandes dans le cockpit.', 'Ouvrir le cockpit', onCockpit]
+      return [t.message(game.error) || t('Active les commandes dans le cockpit.'), t('Ouvrir le cockpit'), onCockpit]
     if (!rows.length)
       return [
-        'Aucune phrase pour ce poste. Choisis un autre cockpit dans les options.',
-        'Gérer les phrases',
+        t('Aucune phrase pour ce poste. Choisis un autre cockpit dans les options.'),
+        t('Gérer les phrases'),
         onCommands
       ]
     if (!eligible.length) {
       const configured = rows.some((r) => game.actions.includes(r.action))
       return [
         configured
-          ? 'Enregistre tes phrases sans « ' + wake + ' ».'
-          : 'Le jeu ne propose aucune des actions associées.',
-        'Gérer les phrases',
+          ? t('Enregistre tes phrases sans « {wake} ».', { wake })
+          : t('Le jeu ne propose aucune des actions associées.'),
+        t('Gérer les phrases'),
         onCommands
       ]
     }
@@ -298,8 +300,8 @@ export function useChatDeck({ draft, persona, voiceName, stt, busy, abortMic, on
       className="deck-chat-audio"
       title={
         windows
-          ? 'Lecture locale sur ce PC.'
-          : 'Au premier appui micro ou à la première commande écrite, Edge TTS reçoit les textes de confirmation du personnage.'
+          ? t('Lecture locale sur ce PC.')
+          : t('Au premier appui micro ou à la première commande écrite, Edge TTS reçoit les textes de confirmation du personnage.')
       }
     >
       <input
@@ -311,11 +313,11 @@ export function useChatDeck({ draft, persona, voiceName, stt, busy, abortMic, on
           setAudioEnabled(e.target.checked)
         }}
       />
-      Réponses vocales via {windows ? 'Windows' : 'Edge TTS'}
+      {t('Réponses vocales via')} {windows ? 'Windows' : 'Edge TTS'}
     </label>
   )
   const panel = (
-    <section className="deck-chat-bar" aria-label="Deck vocal" data-active={armed}>
+    <section className="deck-chat-bar" aria-label={t('Deck vocal')} data-active={armed}>
       <div className="deck-chat-row">
         <div className="deck-chat-info">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -332,34 +334,34 @@ export function useChatDeck({ draft, persona, voiceName, stt, busy, abortMic, on
               >
                 <path d="M2 9v2M6 5v10M10 2v16M14 6v8M18 9v2" />
               </svg>
-              Commandes du jeu
-              <strong>{armed ? 'Activé' : 'Désactivé'}</strong>
+              {t('Commandes du jeu')}
+              <strong>{armed ? t('Activé') : t('Désactivé')}</strong>
             </div>
           </div>
           <p>
             {paused
-              ? 'Commandes en pause'
+              ? t('Commandes en pause')
               : hint || (
                   <>
-                    Écris ou dis <b>« {example} »</b> dans le chat.
+                    {t('Écris ou dis')} <b>{t('« {text} »', { text: example })}</b> {t('dans le chat.')}
                   </>
                 )}
           </p>
           {typed && armed && (
             <p role="status">
               {typed.action && eligible.some((r) => r.action === typed.action)
-                ? 'À l’envoi · action du jeu · ' + eligible.find((r) => r.action === typed.action).phrase
-                : 'Commande ambiguë ou indisponible · aucun envoi'}
+                ? t('À l’envoi · action du jeu · {phrase}', { phrase: eligible.find((r) => r.action === typed.action).phrase })
+                : t('Commande ambiguë ou indisponible · aucun envoi')}
             </p>
           )}
           {armed && !opened && !audioEnabled && audioOption}
-          {reports && <p>Copilote · « {wake}, rapport de situation » · lecture Windows</p>}
-          {!localMic(stt) && <p className="text-xs">{micLabel(stt)} · Réglages → Micro</p>}
+          {reports && <p>{t('Copilote · « {wake}, rapport de situation » · lecture Windows', { wake })}</p>}
+          {!localMic(stt) && <p className="text-xs">{micLabel(stt, t)} · {t('Réglages → Micro')}</p>}
         </div>
         <div className="deck-chat-actions">
           {paused || !hint ? (
             <button type="button" onClick={togglePause}>
-              {paused ? 'Reprendre' : 'Pause'}
+              {paused ? t('Reprendre') : 'Pause'}
             </button>
           ) : (
             label && (
@@ -370,8 +372,8 @@ export function useChatDeck({ draft, persona, voiceName, stt, busy, abortMic, on
           )}
           <button
             type="button"
-            aria-label="Options du Deck vocal"
-            title="Options du Deck vocal"
+            aria-label={t('Options du Deck vocal')}
+            title={t('Options du Deck vocal')}
             aria-expanded={opened}
             onClick={() => setOpened(!opened)}
           >
@@ -393,10 +395,10 @@ export function useChatDeck({ draft, persona, voiceName, stt, busy, abortMic, on
         </div>
       </div>
       <div role="status" className="deck-chat-feedback">
-        {notice && <strong data-accepted={notice.startsWith('Action acceptée')}>{notice}</strong>}
+        {notice && <strong data-accepted={notice.startsWith('Action acceptée')}>{t.message(notice)}</strong>}
         {diagnosis && (
           <span>
-            {diagnosis.typed ? 'Écrit' : 'Entendu'} « {diagnosis.text} »
+            {t(diagnosis.typed ? 'Écrit « {text} »' : 'Entendu « {text} »', { text: diagnosis.text })}
           </span>
         )}
       </div>
@@ -404,11 +406,10 @@ export function useChatDeck({ draft, persona, voiceName, stt, busy, abortMic, on
         <div className="deck-chat-options space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <strong>
-              {model || 'Tous vaisseaux'} · {eligible.length} action{eligible.length > 1 ? 's' : ''}{' '}
-              disponible{eligible.length > 1 ? 's' : ''}
+              {model || t('Tous vaisseaux')} · {t.plural(eligible.length, '{count} action disponible', '{count} actions disponibles')}
             </strong>
             <button type="button" className="phrase-link" onClick={onCommands}>
-              Gérer les phrases →
+              {t('Gérer les phrases')} →
             </button>
           </div>
           <label className="flex items-center gap-2">
@@ -421,27 +422,23 @@ export function useChatDeck({ draft, persona, voiceName, stt, busy, abortMic, on
                 localStorage.setItem('lira-flight-questions', String(e.target.checked))
                 setNotice('')
               }}
-            />{' '}
-            Questions au copilote · même si les commandes sont désactivées
+            /> {t('Questions au copilote · même si les commandes sont désactivées')}
           </label>
           {reports && (
             <p>
-              Au micro, avec « {wake} » au début ou à la fin.{' '}
-              {Object.values(questions)
+              {t('Au micro, avec « {wake} » au début ou à la fin.', { wake })} {Object.values(questions)
                 .map((v) => v[0])
-                .join(' · ')}
-              . « {wake}, affiche l’ingénierie sur l’écran deux » agrandit temporairement ce panneau sur le
-              cockpit ouvert. Réponses sur ce PC uniquement.
+                .join(' · ')}. {t('« {wake}, affiche l’ingénierie sur l’écran deux » agrandit temporairement ce panneau sur le cockpit ouvert. Réponses sur ce PC uniquement.', { wake })}
             </p>
           )}
           {diagnosis && (
             <p>
-              {diagnosis.action || 'Sans correspondance'} · {diagnosis.ms} ms
+              {diagnosis.action || t('Sans correspondance')} · {diagnosis.ms} ms
             </p>
           )}
           <fieldset disabled={busy} className="flex flex-wrap items-center gap-3">
             <label>
-              Poste vocal
+              {t('Poste vocal')}
               <select
                 className="ml-1 rounded bg-lira-bg p-1"
                 value={slot}
@@ -459,7 +456,7 @@ export function useChatDeck({ draft, persona, voiceName, stt, busy, abortMic, on
               </select>
             </label>
             <label>
-              Mot d’appel facultatif{' '}
+              {t('Mot d’appel facultatif')}{' '}
               <input
                 className="ml-1 rounded border border-lira-border bg-lira-bg px-2 py-1"
                 maxLength={32}
@@ -475,8 +472,7 @@ export function useChatDeck({ draft, persona, voiceName, stt, busy, abortMic, on
             {audioOption}
           </fieldset>
           <p>
-            Si tu utilises le mot d’appel, place-le une seule fois au début ou à la fin. Il est mémorisé pour
-            ce personnage.
+            {t('Si tu utilises le mot d’appel, place-le une seule fois au début ou à la fin. Il est mémorisé pour ce personnage.')}
           </p>
           {eligible.length > 0 && (
             <ul className="space-y-1">
@@ -488,10 +484,9 @@ export function useChatDeck({ draft, persona, voiceName, stt, busy, abortMic, on
             </ul>
           )}
           <p className="text-lira-muted">
-            {micLabel(stt)} · 10 s maximum par prise. Les conversations suivent les réglages du chat.{' '}
-            {windows
-              ? 'Les confirmations sont lues par Windows sur ce PC.'
-              : 'Si les réponses vocales sont cochées, Edge TTS reçoit les textes de confirmation au premier appui micro ou à la première commande écrite, même si la lecture automatique est coupée.'}
+            {micLabel(stt, t)} · {t('10 s maximum par prise. Les conversations suivent les réglages du chat.')} {windows
+              ? t('Les confirmations sont lues par Windows sur ce PC.')
+              : t('Si les réponses vocales sont cochées, Edge TTS reçoit les textes de confirmation au premier appui micro ou à la première commande écrite, même si la lecture automatique est coupée.')}
           </p>
         </div>
       )}

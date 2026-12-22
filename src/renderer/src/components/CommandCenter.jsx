@@ -5,6 +5,7 @@ import { readProfiles, readSlot, readDeckSlot, deckSlotKey } from '../lib/copilo
 import Commands from './Commands.jsx'
 import DeckVoice from './DeckVoice.jsx'
 import { IconBolt, IconComms, IconFuel } from './Icons.jsx'
+import { useT } from '../lib/i18n.js'
 
 const api = window.api.starCitizen
 const tabs = [
@@ -27,6 +28,7 @@ const normal = (value) => value.trim().toLocaleLowerCase('fr').normalize('NFD').
 const loadDeck = () => import(/* @vite-ignore */ new URL('deck/profiles.js', document.baseURI).href)
 
 export default function CommandCenter({ settings, onSave, entry, onCockpit, onVoiceSettings }) {
+  const t = useT()
   const [tab, setTab] = useState(entry?.tab || 'buttons')
   const [slot, setSlot] = useState(() => entry?.slot || readDeckSlot())
   const [voiceSlot, setVoiceSlot] = useState(() => entry?.slot || readSlot())
@@ -38,7 +40,7 @@ export default function CommandCenter({ settings, onSave, entry, onCockpit, onVo
   useEffect(() => {
     loadDeck()
       .then(setDeck)
-      .catch(() => setNotice('Profils du Deck indisponibles.'))
+      .catch(() => setNotice(t('Profils du Deck indisponibles.')))
   }, [])
   const poll = tab !== 'chat'
   useEffect(() => {
@@ -66,7 +68,7 @@ export default function CommandCenter({ settings, onSave, entry, onCockpit, onVo
       setNotice(typeof message === 'string' ? message : '')
       setState(await api.voiceState())
     } catch {
-      setNotice('Impossible de modifier l’autorisation. Vérifie la connexion au jeu.')
+      setNotice(t('Impossible de modifier l’autorisation. Vérifie la connexion au jeu.'))
     } finally {
       setWaiting(false)
     }
@@ -85,24 +87,24 @@ export default function CommandCenter({ settings, onSave, entry, onCockpit, onVo
       <div className="work-content">
         <div className="work-head">
           <div>
-            <p className="eyebrow">LIRA OS / CONTRÔLES</p>
-            <h1>Commandes</h1>
+            <p className="eyebrow">{t('LIRA OS / CONTRÔLES')}</p>
+            <h1>{t('Commandes')}</h1>
           </div>
           {tab !== 'chat' && (
             <div className="session-controls">
               {tab === 'voice' && (
                 <button className="phrase-link" onClick={onVoiceSettings}>
-                  Réglages de la voix →
+                  {t('Réglages de la voix')} →
                 </button>
               )}
               <span className={'signal ' + (controls ? 'online' : connected ? 'waiting' : '')}>
                 {controls
-                  ? 'Commandes actives'
+                  ? t('Commandes actives')
                   : connected
-                    ? 'Jeu connecté'
+                    ? t('Jeu connecté')
                     : state.simulation
-                      ? 'Démonstration'
-                      : 'Hors jeu'}
+                      ? t('Démonstration')
+                      : t('Hors jeu')}
               </span>
               {connected ? (
                 <button
@@ -112,30 +114,30 @@ export default function CommandCenter({ settings, onSave, entry, onCockpit, onVo
                   onClick={authorize}
                 >
                   {controls
-                    ? 'Verrouiller les commandes'
+                    ? t('Verrouiller les commandes')
                     : state.actionsPending
-                      ? 'Activation…'
-                      : 'Activer les commandes'}
+                      ? t('Activation…')
+                      : t('Activer les commandes')}
                 </button>
               ) : (
                 <button className="secondary" onClick={onCockpit}>
-                  Connexion au jeu ↗
+                  {t('Connexion au jeu')} ↗
                 </button>
               )}
             </div>
           )}
         </div>
-        <nav className="work-tabs" aria-label="Type de commande">
+        <nav className="work-tabs" aria-label={t('Type de commande')}>
           {tabs.map(([key, label, Icon]) => (
             <button key={key} aria-pressed={tab === key} onClick={() => changeTab(key)}>
               <Icon />
-              {label}
+              {t(label)}
             </button>
           ))}
         </nav>
         {notice && (
           <p role="alert" className="work-warning">
-            {notice}
+            {t.message(notice)}
           </p>
         )}
         {deck && (
@@ -173,6 +175,7 @@ export default function CommandCenter({ settings, onSave, entry, onCockpit, onVo
 }
 
 function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
+  const t = useT()
   const store = useMemo(() => deck.profileStore(slot), [slot, deck])
   const key = store.bookKey
   function read() {
@@ -235,10 +238,10 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
       if (!unchanged) setDraft(null)
       setMessage(
         !position.matched && before
-          ? 'Sélection supprimée dans le cockpit. Vérifie le nouvel élément.'
+          ? t('Sélection supprimée dans le cockpit. Vérifie le nouvel élément.')
           : draft && !unchanged
-            ? 'Affectation modifiée dans le cockpit. Brouillon annulé.'
-            : 'Profil actualisé depuis le cockpit.'
+            ? t('Affectation modifiée dans le cockpit. Brouillon annulé.')
+            : t('Profil actualisé depuis le cockpit.')
       )
     }
     window.addEventListener('storage', refresh)
@@ -247,9 +250,9 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
   if (!book)
     return (
       <div role="alert" className="work-warning">
-        Le profil du cockpit {slot} est illisible. Aucun changement enregistré.
+        {t('Le profil du cockpit {slot} est illisible. Aucun changement enregistré.', { slot })}
         <button className="undo" onClick={() => changeSlot(slot === 1 ? 2 : 1)}>
-          Changer de cockpit
+          {t('Changer de cockpit')}
         </button>
       </div>
     )
@@ -285,9 +288,9 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
     try {
       const latest = await api.voiceState()
       if (latest.editingSlots?.includes(slot))
-        throw Error('Termine l’édition dans le Deck avant de sauvegarder.')
+        throw Error(t('Termine l’édition dans le Deck avant de sauvegarder.'))
       if (localStorage.getItem(key) !== source.raw)
-        throw Error('Le profil a changé. Rouvre la rubrique avant de modifier ce bouton.')
+        throw Error(t('Le profil a changé. Rouvre la rubrique avant de modifier ce bouton.'))
       const next = structuredClone(book)
       const button = next.entries[index].layout.pages[page][selected]
       const links = deck.targets(button)
@@ -295,7 +298,7 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
         const id = value.trim()
         if (id === current[i]) return
         if (id && (!valid(id) || (latest.controls && !latest.controls.actions.some((a) => a.name === id))))
-          throw Error('Choisis une action du catalogue ou, hors jeu, un identifiant API valide.')
+          throw Error(t('Choisis une action du catalogue ou, hors jeu, un identifiant API valide.'))
         let target = links[i][1]
         if (!target && button.mechanism === 'dial') target = button.minus = {}
         if (!target && button.mechanism === 'selector') {
@@ -309,9 +312,9 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
       localStorage.setItem(key, raw)
       setSource({ book: next, raw })
       setDraft(null)
-      setMessage('Affectation enregistrée · aucun envoi au jeu')
+      setMessage(t('Affectation enregistrée · aucun envoi au jeu'))
     } catch (error) {
-      setMessage(error.message || 'Enregistrement impossible.')
+      setMessage(error.message || t('Enregistrement impossible.'))
     } finally {
       setSaving(false)
     }
@@ -322,7 +325,7 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
         <label>
           Cockpit
           <select
-            aria-label="Cockpit à configurer"
+            aria-label={t('Cockpit à configurer')}
             value={slot}
             disabled={saving}
             onChange={(e) => changeSlot(+e.target.value)}
@@ -335,9 +338,9 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
           </select>
         </label>
         <label>
-          Profil commun aux deux modes
+          {t('Profil commun aux deux modes')}
           <select
-            aria-label="Profil du Deck"
+            aria-label={t('Profil du Deck')}
             value={index}
             disabled={saving}
             onChange={(e) => {
@@ -347,7 +350,7 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
           >
             {book.entries.map((entry, i) => (
               <option value={i} key={i}>
-                {entry.name}{i === book.active ? ' · actif' : ''}
+                {entry.name}{i === book.active ? ' · ' + t('actif') : ''}
                 {entry.model || entry.autoShip ? ' · ' + (entry.model || entry.autoShip) : ''}
               </option>
             ))}
@@ -356,7 +359,7 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
         <label>
           Page
           <select
-            aria-label="Page à configurer"
+            aria-label={t('Page à configurer')}
             value={page}
             disabled={saving}
             onChange={(e) => applyPage(+e.target.value)}
@@ -370,21 +373,21 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
         </label>
       </div>
       {editing && (
-        <p className="work-warning">Modification en cours. Termine-la pour enregistrer ici.</p>
+        <p className="work-warning">{t('Modification en cours. Termine-la pour enregistrer ici.')}</p>
       )}
       <div className="bindings">
         <div className="binding-list">
           <div className="hub-section">
-            <h2>Boutons</h2>
+            <h2>{t('Boutons')}</h2>
             <span>
-              {count} / {rows.length} affectés
+              {t('{count} / {total} affectés', { count, total: rows.length })}
             </span>
           </div>
           <input
             className="search-control"
             type="search"
-            aria-label="Rechercher un bouton"
-            placeholder="Rechercher un bouton ou une action…"
+            aria-label={t('Rechercher un bouton')}
+            placeholder={t('Rechercher un bouton ou une action…')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -400,17 +403,17 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
               >
                 <Glyph deck={deck} symbol={b.symbol} />
                 <span>
-                  <b>{b.label || 'Bouton ' + (i + 1)}</b>
+                  <b>{b.label || t('Bouton {n}', { n: i + 1 })}</b>
                   <small>
-                    {detail.hidden?.includes(i) ? 'Masqué · ' : ''}
-                    {b.mechanism === 'lamp' ? 'Voyant seul' : names.join(' / ') || 'À définir'}
+                    {detail.hidden?.includes(i) ? t('Masqué') + ' · ' : ''}
+                    {b.mechanism === 'lamp' ? t('Voyant seul') : names.join(' / ') || t('À définir')}
                   </small>
                 </span>
                 <span aria-hidden="true">›</span>
               </button>
             )
           })}
-          {!filtered.length && <p className="work-hint">Aucun bouton trouvé sur cette page.</p>}
+          {!filtered.length && <p className="work-hint">{t('Aucun bouton trouvé sur cette page.')}</p>}
         </div>
         <div className="binding-editor">
           {item ? (
@@ -419,9 +422,9 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
                 <Glyph deck={deck} symbol={item.symbol} />
                 <div>
                   <p className="eyebrow">
-                    {kinds[item.mechanism] || 'Poussoir'} · {detail.name}
+                    {t(kinds[item.mechanism] || 'Poussoir')} · {detail.name}
                   </p>
-                  <h2>{item.label || 'Bouton ' + (selected + 1)}</h2>
+                  <h2>{item.label || t('Bouton {n}', { n: selected + 1 })}</h2>
                 </div>
               </div>
               {choices.length ? (
@@ -429,7 +432,7 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
                   <datalist id="action-catalog">
                     {offered.map((a) => (
                       <option key={a.name} value={a.name}>
-                        {a.group}
+                        {t.message(a.group)}
                       </option>
                     ))}
                   </datalist>
@@ -439,14 +442,14 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
                     return (
                       <div key={i} className="binding-field">
                         <label>
-                          Action du jeu{suffix ? ' · ' + suffix : ''}
+                          {t('Action du jeu')}{suffix ? ' · ' + t.message(suffix) : ''}
                           <div className="binding-input">
                             <input
                               value={values[i]}
                               list="action-catalog"
-                              aria-label={'Action du jeu' + (suffix ? ' · ' + suffix : '')}
+                              aria-label={t('Action du jeu') + (suffix ? ' · ' + t.message(suffix) : '')}
                               placeholder={
-                                offered.length ? 'Rechercher dans le catalogue' : 'Identifiant API'
+                                offered.length ? t('Rechercher dans le catalogue') : t('Identifiant API')
                               }
                               maxLength={160}
                               disabled={saving}
@@ -456,7 +459,7 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
                               <button
                                 type="button"
                                 disabled={saving}
-                                aria-label={'Effacer l’affectation ' + suffix}
+                                aria-label={t('Effacer l’affectation {suffix}', { suffix: t.message(suffix) })}
                                 onClick={() => updateField(i, '')}
                               >
                                 ×
@@ -465,11 +468,11 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
                           </div>
                         </label>
                         {id && offered.length > 0 && !offered.some((a) => a.name === id) && (
-                          <p className="work-warning">Indisponible dans cette session.</p>
+                          <p className="work-warning">{t('Indisponible dans cette session.')}</p>
                         )}
                         {id && !dirty && (
                           <button className="phrase-link" onClick={() => voice(id)}>
-                            {phrase ? '« ' + phrase.phrase + ' »' : 'Ajouter une phrase vocale'} ↗
+                            {phrase ? t('« {text} »', { text: phrase.phrase }) : t('Ajouter une phrase vocale')} ↗
                           </button>
                         )}
                       </div>
@@ -477,28 +480,26 @@ function Assignments({ state, slot, changeSlot, voice, deck, visible }) {
                   })}
                   <p className="work-hint">
                     {offered.length
-                      ? offered.length +
-                        ' actions proposées par Star Citizen. Enregistrer ne déclenche aucune action.'
-                      : 'Tu peux préparer ces boutons hors jeu avec un identifiant connu. Connecte le jeu et active les commandes pour accéder au catalogue.'}
+                      ? t('{count} actions proposées par Star Citizen. Enregistrer ne déclenche aucune action.', { count: offered.length })
+                      : t('Tu peux préparer ces boutons hors jeu avec un identifiant connu. Connecte le jeu et active les commandes pour accéder au catalogue.')}
                   </p>
                   <button className="primary" disabled={!dirty || saving || editing} onClick={save}>
-                    Enregistrer l’affectation
+                    {t('Enregistrer l’affectation')}
                   </button>
                   {dirty && (
                     <button className="undo" disabled={saving} onClick={() => select(selected)}>
-                      Annuler
+                      {t('Annuler')}
                     </button>
                   )}
                 </>
               ) : (
                 <p className="work-hint">
-                  Ce voyant indique un état du jeu. Pour le transformer en bouton, modifie la disposition dans
-                  le Deck.
+                  {t('Ce voyant indique un état du jeu. Pour le transformer en bouton, modifie la disposition dans le Deck.')}
                 </p>
               )}
             </>
           ) : (
-            <p>Cette page ne contient pas de boutons.</p>
+            <p>{t('Cette page ne contient pas de boutons.')}</p>
           )}
           <p role="status">{message}</p>
         </div>

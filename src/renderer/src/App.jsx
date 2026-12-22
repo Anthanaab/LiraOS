@@ -224,16 +224,16 @@ export default function App() {
         <div className="mb-4 text-lira-accent" title="LiraOS">
           <LogoMark /><b className="rail-brand">LIRA<span>OS</span></b>
         </div>
-        <span className="rail-section">Espace de vol</span>
+        <span className="rail-section">{t('Espace de vol')}</span>
         <NavButton active={view === 'chat'} onClick={() => setView('chat')} label={t('Chat')} Icon={IconComms} />
         <NavButton active={view === 'fuel'} onClick={() => setView('fuel')} label="Cockpit" Icon={IconFuel} />
         <NavButton active={view === 'commands'} onClick={() => showCommands()} label={t('Commandes')} Icon={IconBolt} />
-        <span className="rail-section">Bibliothèque</span>
+        <span className="rail-section">{t('Bibliothèque')}</span>
         <NavButton active={view === 'personas'} onClick={() => setView('personas')} label={t('Personas')} Icon={IconHelmet} />
         <NavButton active={view === 'lore'} onClick={() => setView('lore')} label={t('Lore')} Icon={IconLore} />
         <NavButton active={view === 'tools'} onClick={() => setView('tools')} label={t('Outils')} Icon={IconModule} />
         <NavButton active={view === 'gallery'} onClick={() => setView('gallery')} label={t('Galerie')} Icon={IconGallery} />
-        <span className="rail-section">Système</span>
+        <span className="rail-section">{t('Système')}</span>
         <NavButton active={view === 'advanced'} onClick={() => setView('advanced')} label={t('Avancé')} Icon={IconCode} />
         <NavButton active={view === 'settings'} onClick={() => openSettings()} label={t('Réglages')} Icon={IconSliders} />
         {version && <div className="mt-auto pt-2 text-[9px] text-lira-muted">v{version}</div>}

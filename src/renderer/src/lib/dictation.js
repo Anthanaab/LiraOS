@@ -12,9 +12,9 @@ export function localMic(stt) {
   return !stt?.provider || stt.provider === 'local'
 }
 
-export function micLabel(stt) {
-  if (localMic(stt)) return 'Whisper local'
-  return 'Audio envoyé à ' + (providers[stt.provider] || 'ton service de transcription')
+export function micLabel(stt, t) {
+  if (localMic(stt)) return t('Whisper local')
+  return t('Audio envoyé à {service}', { service: t(providers[stt.provider] || 'ton service de transcription') })
 }
 
 // Le Deck prépare le moteur local avant la prise. En ligne, aucun worker Whisper.
