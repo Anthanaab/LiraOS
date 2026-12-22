@@ -2,11 +2,10 @@ import { micReady } from '../../shared/stt.js'
 import { useEffect, useState } from 'react'
 import Chat from './components/Chat.jsx'
 import Characters from './components/Characters.jsx'
-import Cockpit from './components/Cockpit.jsx'
 import Commands from './components/Commands.jsx'
 import Settings from './components/Settings.jsx'
 import Onboarding from './components/Onboarding.jsx'
-import { IconFuel, LogoMark, IconComms, IconHelmet, IconBolt, IconSliders } from './components/Icons.jsx'
+import { LogoMark, IconComms, IconHelmet, IconBolt, IconSliders } from './components/Icons.jsx'
 import { SharedStyles } from './components/settingsUI.jsx'
 import { applySettingsPatch } from '../../shared/settingsPatch.js'
 import { I18nProvider, translate, useT } from './lib/i18n.js'
@@ -183,7 +182,6 @@ export default function App() {
         <NavButton active={view === 'commands'} onClick={() => setView('commands')} label={t('Commandes')} Icon={IconBolt} />
         <NavButton active={view === 'personas'} onClick={() => setView('personas')} label={t('Personnages')} Icon={IconHelmet} />
         <NavButton active={view === 'settings'} onClick={() => openSettings()} label={t('Réglages')} Icon={IconSliders} />
-        <NavButton active={view === 'cockpit'} onClick={() => setView('cockpit')} label="Cockpit" Icon={IconFuel} />
         {version && <div className="mt-auto pt-2 text-[9px] text-lira-muted">v{version}</div>}
       </nav>
 
@@ -200,7 +198,6 @@ export default function App() {
         )}
         {view === 'personas' && <Characters settings={settings} onSave={saveSettings} />}
         {view === 'commands' && <Commands settings={settings} onSave={saveSettings} />}
-        {view === 'cockpit' && <Cockpit />}
         {view === 'settings' && <Settings initial={settingsSection} settings={settings} onSave={saveSettings} />}
       </main>
       </div>

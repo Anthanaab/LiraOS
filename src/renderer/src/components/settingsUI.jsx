@@ -241,3 +241,13 @@ export function SharedStyles() {
     `}</style>
   )
 }
+
+// Une carte de l’écran Réglages.
+export function SettingsPage({ title, subtitle, children }) {
+  return (
+    <div className="space-y-5">
+      <div className="category-head"><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>
+      {children}
+    </div>
+  )
+}

@@ -1,16 +1,12 @@
 # LiraOS · notice avant installation
 
-## Version 0.1.67 · Windows
+## Version 0.1.68 · Windows
 
 LiraOS est un assistant personnel gratuit. Les services externes facultatifs (modèle de conversation, transcription, images, musique) ont leurs propres tarifs et leurs propres règles de conservation.
 
-## Le cockpit est dans Lira Deck
+## Le cockpit est devenu Lira Deck
 
-Le cockpit Star Citizen, ses commandes vocales, ses annonces et ses écrans réseau sont dans [Lira Deck](https://github.com/Anthanaab/LiraDeck), une application gratuite à part. LiraOS ne lit plus la télémétrie du jeu et ne lui envoie aucune commande.
-
-**Cockpit → Envoyer mes cockpits** copie sur ce PC, dans `%APPDATA%\Lira Deck transfert\cockpits.json`, tes dispositions et leurs versions précédentes, tes phrases vocales, tes annonces, tes configurations d’écrans, ton journal de vol et tes réglages de langue, de voix et de micro. Le fichier est en clair. Il ne contient ni clé API, ni phrase de télémétrie, ni conversation. Lira Deck le propose à son ouverture. Aucune donnée n’est envoyée sur Internet et rien n’est supprimé dans LiraOS.
-
-Les anciennes données du cockpit restent dans le dossier de données de LiraOS : `lira-screens.json`, `lira-flight-log.json`, `sc-telemetry.bin` (phrase de télémétrie chiffrée par Windows, si tu l’avais mémorisée) et le stockage local de la fenêtre. Une fois tes cockpits retrouvés dans Lira Deck, tu peux supprimer ces trois fichiers, LiraOS fermé.
+Le cockpit Star Citizen est maintenant dans [Lira Deck](https://github.com/Anthanaab/LiraDeck), une application gratuite à part. LiraOS ne lit plus la télémétrie du jeu et ne lui envoie aucune commande. Les fichiers de l’ancien cockpit restent dans le dossier de données de LiraOS : `lira-screens.json`, `lira-flight-log.json` et `sc-telemetry.bin` (phrase de télémétrie chiffrée par Windows, si tu l’avais mémorisée). Tu peux les supprimer, LiraOS fermé.
 
 ## Voix et micro
 

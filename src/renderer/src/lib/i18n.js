@@ -13,17 +13,7 @@ import { createContext, useContext, useMemo } from 'react'
 
 // Dictionnaire EN : { "texte français": "english text" }. Clés en français.
 export const EN = {
-  // — Cockpit parti dans Lira Deck —
-  'Ton cockpit a déménagé': 'Your cockpit has moved',
-  'Le cockpit Star Citizen et ses commandes vocales sont maintenant dans Lira Deck, une application gratuite à part. LiraOS reste ton assistant.': 'The Star Citizen cockpit and its voice commands now live in Lira Deck, a separate free app. LiraOS remains your assistant.',
-  '1. Installer Lira Deck': '1. Install Lira Deck',
-  'Télécharger Lira Deck': 'Download Lira Deck',
-  '2. Récupérer tes cockpits': '2. Bring your cockpits over',
-  'Envoyer mes cockpits': 'Send my cockpits',
-  'Tes cockpits, tes phrases vocales, tes annonces et tes configurations d’écrans sont copiés pour Lira Deck, sur ce PC uniquement. Rien n’est supprimé ici. Les clés API ne sont pas copiées : tu les saisiras dans Lira Deck.': 'Your cockpits, voice phrases, announcements and screen setups are copied for Lira Deck, on this PC only. Nothing is deleted here. API keys are not copied: you will enter them in Lira Deck.',
-  'Aucun cockpit enregistré dans LiraOS sur ce PC. Lira Deck te propose des modèles à son ouverture.': 'No cockpit saved in LiraOS on this PC. Lira Deck offers templates when it opens.',
-  'Copie prête. Ouvre Lira Deck et choisis « Importer ».': 'Copy ready. Open Lira Deck and choose “Import”.',
-  'Envoi impossible : {error}': 'Could not send: {error}',
+  'Tu joues à Star Citizen ? Le cockpit est devenu une application gratuite à part :': 'Playing Star Citizen? The cockpit is now a separate free app:',
   'Associe un mot-clé à une application, une adresse web, un outil ou un message.': 'Link a keyword to an app, a web address, a tool or a message.',
   'Le chat et les répliques du personnage sont lus sur ce PC, sans Edge TTS. Le micro et le modèle de chat gardent leurs propres réglages.': 'Chat and character lines are read on this PC, without Edge TTS. The microphone and the chat model keep their own settings.',
   'Ce choix s’applique au chat et aux essais. Chaque prise audio est envoyée au service choisi.': 'This applies to chat and tests. Each recording is sent to the chosen service.',
@@ -181,7 +171,6 @@ export const EN = {
   'Aucun modèle retourné.': 'No models returned.',
   'Moteur de synthèse': 'Speech engine',
   'Tu sais quoi ? On a encore le temps de faire un détour.': 'You know what? We still have time for a detour.',
-  'Attention, le bouclier avant faiblit. On se met à l’abri ?': 'Watch out, the front shield is weakening. Shall we take cover?',
   'Bonjour, voici ma voix.': 'Hello, this is my voice.',
   '🎤 Parle maintenant… puis clique « Arrêter ».': '🎤 Speak now… then click "Stop".',
   '(rien reconnu)': '(nothing recognized)',
@@ -686,7 +675,7 @@ export const EN = {
   // — Live2DStage —
   'Runtime Live2D (Cubism Core) introuvable.': 'Live2D runtime (Cubism Core) not found.',
 
-  // — Cockpit, Studio, Commandes, voix du jeu et réglages associés —
+  // — Commandes, voix et réglages associés —
   'Écoute annulée après 10 secondes. Aucun envoi.': 'Listening cancelled after 10 seconds. Nothing sent.',
   'Modèle à configurer': 'Model not configured',
   'Écris un message ou utilise le micro pour commencer.': 'Write a message or use the mic to get started.',
@@ -737,7 +726,7 @@ export const EN = {
   'Plus tard': 'Later',
   'Audio envoyé à {service}': 'Audio sent to {service}',
 
-  // — Libellés du cockpit et du Studio —
+  // — Autres libellés —
   'ton serveur personnalisé': 'your custom server',
 
   'Maintenir pour parler, relâcher pour terminer': 'Hold to talk, release to finish',

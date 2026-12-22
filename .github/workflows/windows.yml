@@ -90,4 +90,7 @@ jobs:
           test "$tag" != "$previous"
           test "$(printf '%s\n' "$previous" "$tag" | sort -V | tail -1)" = "$tag"
           exe="dist/LiraOS-Setup-$VERSION.exe"
-          gh release create "$tag" "$exe" "$exe.blockmap" dist/latest.yml --target "$GITHUB_SHA" --title "LiraOS $tag" --generate-notes --latest
+          # Notes affichées sur GitHub et dans l’application avant la mise à jour.
+          gh api "repos/$GH_REPO/contents/docs/nouveautes.md?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw' > notes.md
+          test -s notes.md
+          gh release create "$tag" "$exe" "$exe.blockmap" dist/latest.yml --target "$GITHUB_SHA" --title "LiraOS $tag" --notes-file notes.md --latest

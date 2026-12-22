@@ -217,41 +217,13 @@ let service
     await sent(said)
     console.log('Micro · dictée au bouton et au raccourci maintenu, commande reconnue')
 
-    // Cockpits enregistrés par une ancienne version.
-    await app.evaluate(({ app }, dir) => app.setPath('appData', dir), temp)
-    await click('Cockpit')
-    await p.getByRole('heading', { name: 'Ton cockpit a déménagé' }).waitFor()
-    await p.getByText(/Aucun cockpit enregistré/).waitFor()
-    await click('Chat')
-    const book = 'lira-deck-shared-v1-layout2-1-profiles'
-    await p.evaluate(async (book) => {
-      localStorage.setItem(book, '{"entries":[]}')
-      localStorage.setItem('lira-voice-wake-lira', 'Capitaine')
-      localStorage.setItem('lira-voice-wake-nova', 'Nova')
-      await new Promise((ok) => {
-        const request = indexedDB.open('lira-deck-revisions', 1)
-        request.onupgradeneeded = () => request.result.createObjectStore('posts')
-        request.onsuccess = () => {
-          const tx = request.result.transaction('posts', 'readwrite')
-          tx.objectStore('posts').put({ versions: [{ page: 0 }] }, '1:7')
-          tx.oncomplete = () => ok(request.result.close())
-        }
-      })
-    }, book)
-    fs.writeFileSync(path.join(temp, 'lira-screens.json'), '[]')
-    await click('Cockpit')
-    if (process.env.LIRA_SHOTS) await p.screenshot({ path: path.join(process.env.LIRA_SHOTS, 'cockpit.png') })
-    await click('Envoyer mes cockpits')
-    await p.getByText(/Copie prête/).waitFor()
-    const text = fs.readFileSync(path.join(temp, 'Lira Deck transfert', 'cockpits.json'), 'utf8')
-    const file = JSON.parse(text)
-    assert.deepEqual(file.storage, { [book]: '{"entries":[]}', 'lira-voice-wake-lira': 'Capitaine' })
-    assert.deepEqual(file.revisions, [['1:7', { versions: [{ page: 0 }] }]])
-    assert.deepEqual(file.screens, [])
-    assert.equal(file.settings.stt.globalKey, mic)
-    assert(!text.includes('synthetic') && !text.includes('persona-privé') && !text.includes('Bonjour'))
-    assert.equal(await p.evaluate((book) => localStorage.getItem(book), book), '{"entries":[]}')
-    console.log('Cockpit · envoi vers Lira Deck sans clé ni conversation, données d’origine gardées')
+    await click('Réglages')
+    await click('Sauvegarde et version')
+    const link = p.getByRole('link', { name: 'Lira Deck', exact: true })
+    assert.equal(await link.getAttribute('href'), 'https://github.com/Anthanaab/LiraDeck/releases/latest')
+    assert.equal(await p.getByRole('button', { name: /Cockpit/ }).count(), 0)
+    if (process.env.LIRA_SHOTS) await p.screenshot({ path: path.join(process.env.LIRA_SHOTS, 'version.png') })
+    console.log('Réglages · lien vers Lira Deck, aucune entrée Cockpit')
   } finally {
     await app.close()
     service?.close()

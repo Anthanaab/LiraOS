@@ -15,12 +15,10 @@ et ne fait pas partie du code libre du dépôt.
 
 Lance `node --test` puis `npm run build` avant de proposer tes changements.
 
-Pour tester l’application, utilise une session graphique et lance `node scripts/check-app.cjs` après `npm ci`, la restauration de Live2D et `npm run build`. Le workflow Windows lance ce parcours à chaque push et pull request. Un échec bloque la publication. Le test utilise un profil temporaire, un micro synthétique, un serveur de transcription sur la boucle locale et des réponses simulées à la place du fournisseur de conversation. Il vérifie la migration des anciens réglages, les voix Windows et Edge, la dictée, les commandes du chat, la réponse gardée en changeant d’écran et l’envoi des cockpits vers Lira Deck. Sur Windows, vérifie aussi la liste réelle des voix et le maintien physique du raccourci micro. Koffi sert uniquement à lire l’état de cette touche pendant un maintien.
-
-`src/shared/transfer.js` doit rester identique dans LiraOS et dans Lira Deck. Pour vérifier l’envoi de bout en bout, donne à `LIRA_TRANSFER_FILE` le chemin d’un fichier produit par LiraOS et lance `node scripts/check-transfer.cjs` dans le dépôt Lira Deck.
+Pour tester l’application, utilise une session graphique et lance `node scripts/check-app.cjs` après `npm ci`, la restauration de Live2D et `npm run build`. Le workflow Windows lance ce parcours à chaque push et pull request. Un échec bloque la publication. Le test utilise un profil temporaire, un micro synthétique, un serveur de transcription sur la boucle locale et des réponses simulées à la place du fournisseur de conversation. Il vérifie la migration des anciens réglages, les voix Windows et Edge, la dictée, les commandes du chat et la réponse gardée en changeant d’écran. Sur Windows, vérifie aussi la liste réelle des voix et le maintien physique du raccourci micro. Koffi sert uniquement à lire l’état de cette touche pendant un maintien.
 
 - Développer sur `dev`, vérifier les tests et la compilation Windows, puis intégrer sur `main`.
-- Avant chaque nouvelle version, mettre à jour le numéro dans package.json et package-lock.json
+- Avant chaque nouvelle version, rédiger `docs/nouveautes.md`, repris comme notes de version, et mettre à jour le numéro dans package.json et package-lock.json
   avec `npm version patch --no-git-tag-version` si nécessaire et intégrer les deux fichiers.
 - Après validation Windows et vérification des droits de diffusion, ouvrir
   [Actions → LiraOS Windows](https://github.com/Anthanaab/LiraOS/actions/workflows/windows.yml),

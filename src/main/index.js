@@ -33,7 +33,6 @@ import * as gallery from './gallery.js'
 import { exportPersona, importPersona } from './persona-io.js'
 import { selectLore } from './lore.js'
 import { applyRegex } from './regex.js'
-import { saveTransfer } from './transfer.js'
 import { setupAutoUpdate, checkForUpdatesManual } from './updater.js'
 
 // En dev, isole les données dans un dossier distinct (`…-dev`) pour ne jamais
@@ -322,16 +321,6 @@ ipcMain.handle('conv:export', async (_e, { title, content } = {}) => {
 // Import / export de personas.
 ipcMain.handle('persona:export', (_e, persona) => exportPersona(mainWindow, persona))
 ipcMain.handle('persona:import', () => importPersona(mainWindow))
-
-// Cockpits, phrases et configurations destinés à Lira Deck.
-ipcMain.handle('transfer:save', (_e, data) => {
-  try {
-    saveTransfer(data)
-    return { ok: true }
-  } catch (err) {
-    return { ok: false, error: err.message || String(err) }
-  }
-})
 
 // Version de l'app (affichée dans l'UI).
 ipcMain.handle('app:version', () => app.getVersion())

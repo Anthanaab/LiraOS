@@ -60,10 +60,10 @@ const allowed = new Set([
 ])
 
 test('Aucun texte français des écrans principaux n’échappe à la traduction', () => {
-  const screens = ['App', 'components/Cockpit', 'components/WindowsVoice', 'components/Settings', 'components/Commands', 'components/Chat']
+  const screens = ['App', 'components/WindowsVoice', 'components/Settings', 'components/Commands', 'components/Chat']
   const files = [
     ...screens.map((name) => 'renderer/src/' + name + '.jsx'),
-    'renderer/src/lib/dictation.js', 'renderer/src/lib/speech.js', 'renderer/src/lib/transfer.js',
+    'renderer/src/lib/dictation.js', 'renderer/src/lib/speech.js',
     'main/stt-cloud.js', 'main/tts.js'
   ]
   const missing = []

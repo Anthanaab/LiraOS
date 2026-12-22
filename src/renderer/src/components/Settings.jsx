@@ -1,5 +1,5 @@
 import { Children, useState, useEffect, useRef } from 'react'
-import { useDraft, SaveBar, Field, AvatarRow } from './settingsUI.jsx'
+import { SettingsPage, useDraft, SaveBar, Field, AvatarRow } from './settingsUI.jsx'
 import WindowsVoice from './WindowsVoice.jsx'
 import Tools from './Tools.jsx'
 import Advanced from './Advanced.jsx'
@@ -80,15 +80,6 @@ function SettingsLayout({ title, children, initial, busy, saving }) {
   )
 }
 
-function SettingsPage({ title, subtitle, children }) {
-  return (
-    <div className="space-y-5">
-      <div className="category-head"><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>
-      {children}
-    </div>
-  )
-}
-
 export default function Settings({ settings, onSave, initial='model' }) {
   const { draft, set, save, saving } = useDraft(settings, onSave)
   const t = useT()
@@ -133,8 +124,7 @@ export default function Settings({ settings, onSave, initial='model' }) {
   const [sample, setSample] = useState('hello')
   const samples = {
     hello: t('Bonjour, voici ma voix.'),
-    chat: t('Tu sais quoi ? On a encore le temps de faire un détour.'),
-    cockpit: t('Attention, le bouclier avant faiblit. On se met à l’abri ?')
+    chat: t('Tu sais quoi ? On a encore le temps de faire un détour.')
   }
   const previewing = useRef(false)
   useEffect(() => () => {
@@ -943,6 +933,17 @@ export default function Settings({ settings, onSave, initial='model' }) {
             className="text-lira-accent underline"
           >
             {t('Voir les versions')}
+          </a>
+        </p>
+        <p className="text-xs text-lira-muted">
+          {t('Tu joues à Star Citizen ? Le cockpit est devenu une application gratuite à part :')}{' '}
+          <a
+            href="https://github.com/Anthanaab/LiraDeck/releases/latest"
+            target="_blank"
+            rel="noreferrer"
+            className="text-lira-accent underline"
+          >
+            Lira Deck
           </a>
         </p>
       </SettingsPage>

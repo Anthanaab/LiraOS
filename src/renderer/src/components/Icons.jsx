@@ -104,12 +104,3 @@ export function IconSliders({ size = 22 }) {
     </svg>
   )
 }
-
-export function IconFuel({ size = 22 }) {
-  return (
-    <svg width={size} height={size} {...base}>
-      <path d="M3 19a10 10 0 1 1 18 0H3ZM12 6v2M5 11l2 1m12-1-2 1M12 16l4-7" />
-      <circle cx="12" cy="16" r="1.5" />
-    </svg>
-  )
-}

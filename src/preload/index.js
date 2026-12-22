@@ -3,10 +3,6 @@ import { contextBridge, ipcRenderer } from 'electron'
 // Pont sécurisé entre le renderer (React) et le main process (Node).
 // Le renderer n'a jamais accès direct à Node : tout passe par cette API.
 const api = {
-  // Envoi des cockpits vers Lira Deck, à la demande de l’utilisateur.
-  transfer: {
-    save: (data) => ipcRenderer.invoke('transfer:save', data)
-  },
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),
     set: (next) => ipcRenderer.invoke('settings:set', next),
