@@ -71,9 +71,9 @@ async function viaOpenRouter(wavBuffer, { key, model, language, signal }) {
   return (json?.choices?.[0]?.message?.content || '').trim()
 }
 
-export async function transcribeCloud(wavBuffer, settings, deck = false) {
+export async function transcribeCloud(wavBuffer, settings) {
   try {
-    return await requestTranscript(wavBuffer, settings, AbortSignal.timeout(deck ? 6000 : 60000))
+    return await requestTranscript(wavBuffer, settings, AbortSignal.timeout(60000))
   } catch (error) {
     if (error.name === 'TimeoutError') throw Error('Transcription trop lente. Réessaie au micro.')
     if (error instanceof TypeError || error instanceof SyntaxError)

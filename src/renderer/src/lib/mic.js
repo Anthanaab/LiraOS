@@ -13,7 +13,6 @@ export async function startRecording() {
     finished = true
     captures--
     stream?.getTracks().forEach((t) => t.stop())
-    if (!captures) window.api?.starCitizen?.micStatus?.(false)?.catch(() => {})
   }
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true })
@@ -24,7 +23,6 @@ export async function startRecording() {
     }
     recorder.addEventListener('stop', release, { once: true })
     recorder.start()
-    window.api?.starCitizen?.micStatus?.(true)?.catch(() => {})
     return {
       stop: () =>
         new Promise((resolve, reject) => {

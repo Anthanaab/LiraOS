@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import { Readable } from 'node:stream'
 import { createSynthesizer } from '../src/main/tts.js'
 import { voiceChoice, prepareSpeech, speak, startStream, stopSpeech } from '../src/renderer/src/lib/speech.js'
-import { prepareReplies } from '../src/renderer/src/lib/copilot.js'
 
 test('Une erreur Edge 403 suspend les requêtes une minute et libère la connexion', async () => {
   let time = 0,
@@ -96,29 +95,7 @@ test('Voix de secours locale uniquement, même langue et lecture dans l’ordre'
   await delayed
   assert.equal(lines.length, 3)
 })
-test('Les confirmations peuvent utiliser une voix locale sans envoyer le résultat de jeu', async (t) => {
-  const { lines, voices } = mockSpeech(t)
-  voices.push({ localService: true, lang: 'fr-CA', name: 'Local FR' })
-  const sent = []
-  const api = window.api.tts
-  const initial = api.speak
-  api.speak = (text) => {
-    sent.push(text)
-    return initial(text)
-  }
-  const replies = prepareReplies(
-    [{ action: 'v_lights', accepted: ['Reçu.'], refused: [] }],
-    'fr-FR-DeniseNeural'
-  )
-  await new Promise((resolve) => setImmediate(resolve))
-  const count = sent.length
-  await replies.say('v_lights', 'Action acceptée', () => assert.fail('audio indisponible'))
-  assert.deepEqual(lines, [['Local FR', 'Reçu.']])
-  assert.equal(sent.length, count)
-  replies.dispose()
-})
-
-test('Windows reste local pour le chat et les confirmations, même si la voix choisie disparaît', async (t) => {
+test('Windows reste local pour le chat, même si la voix choisie disparaît', async (t) => {
   const { lines, voices } = mockSpeech(t)
   const settings = { voice: { engine: 'windows', windowsVoice: 'Locale', windowsRate: 0.9 } }
   const persona = { voiceName: 'fr-FR-DeniseNeural', windowsVoice: 'uri-persona' }
@@ -138,14 +115,10 @@ test('Windows reste local pour le chat et les confirmations, même si la voix ch
   const stream = startStream(voice)
   stream.push('Salut. Bravo !')
   await new Promise((resolve) => setImmediate(resolve))
-  const replies = prepareReplies([{ action: 'v_lights', accepted: ['Reçu.'], refused: [] }], voice)
-  await replies.say('v_lights', 'Action acceptée', () => assert.fail())
-  replies.dispose()
   assert.deepEqual(lines, [
     ['Locale', 'Lecture locale.'],
     ['Persona', 'Salut.'],
-    ['Persona', 'Bravo !'],
-    ['Persona', 'Reçu.']
+    ['Persona', 'Bravo !']
   ])
   voices.pop()
   await assert.rejects(speak('Privé.', voice), /Windows indisponible/)

@@ -1,5 +1,4 @@
 import { micShortcut } from './microphone.js'
-import { attachCockpit, isCockpitWindow } from './starcitizen/index.js'
 import { canOpenPath, voiceActionAllowed } from './commands.js'
 import { app, shell, BrowserWindow, ipcMain, dialog, session, globalShortcut, Menu, protocol, net } from 'electron'
 import { pathToFileURL } from 'url'
@@ -34,6 +33,7 @@ import * as gallery from './gallery.js'
 import { exportPersona, importPersona } from './persona-io.js'
 import { selectLore } from './lore.js'
 import { applyRegex } from './regex.js'
+import { saveTransfer } from './transfer.js'
 import { setupAutoUpdate, checkForUpdatesManual } from './updater.js'
 
 // En dev, isole les données dans un dossier distinct (`…-dev`) pour ne jamais
@@ -104,7 +104,6 @@ function createWindow() {
     }
   })
 
-  attachCockpit(mainWindow)
   mainWindow.on('ready-to-show', () => mainWindow.show())
 
   // Les liens externes s'ouvrent dans le navigateur, pas dans l'app.
@@ -324,6 +323,16 @@ ipcMain.handle('conv:export', async (_e, { title, content } = {}) => {
 ipcMain.handle('persona:export', (_e, persona) => exportPersona(mainWindow, persona))
 ipcMain.handle('persona:import', () => importPersona(mainWindow))
 
+// Cockpits, phrases et configurations destinés à Lira Deck.
+ipcMain.handle('transfer:save', (_e, data) => {
+  try {
+    saveTransfer(data)
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: err.message || String(err) }
+  }
+})
+
 // Version de l'app (affichée dans l'UI).
 ipcMain.handle('app:version', () => app.getVersion())
 
@@ -482,7 +491,7 @@ ipcMain.handle('stt:transcribeCloud', async (_e, wavBuffer, options) => {
     const settings = getSettings()
     if (options?.provider !== settings.stt.provider)
       return { ok: false, error: 'Le service de transcription vient de changer. Réessaie.' }
-    return { ok: true, text: await transcribeCloud(wavBuffer, settings, options.deck === true) }
+    return { ok: true, text: await transcribeCloud(wavBuffer, settings) }
   } catch (err) {
     return { ok: false, error: err.message || String(err) }
   }
@@ -868,11 +877,7 @@ app.whenReady().then(() => {
     }
   })
 
-  // Réserver le plein écran HTML aux deux fenêtres locales du cockpit.
-  const allowed = (contents, permission) =>
-    permission === 'media' ||
-    permission === 'microphone' ||
-    (permission === 'fullscreen' && isCockpitWindow(contents))
+  const allowed = (_contents, permission) => permission === 'media' || permission === 'microphone'
   session.defaultSession.setPermissionRequestHandler((contents, permission, callback) => {
     callback(allowed(contents, permission))
   })

@@ -9,13 +9,12 @@ export function micLabel(stt, t) {
   return t('Audio envoyé à {service}', { service: t(sttServices[stt.provider]) })
 }
 
-export async function dictate(audio, stt, { current, deck } = {}) {
+export async function dictate(audio, stt, { current } = {}) {
   if (current && !current()) return ''
   if (!micReady(stt)) throw Error(noService)
   // La clé, l’URL et le modèle proviennent des réglages enregistrés côté main.
   const result = await window.api.stt.transcribeCloud(float32ToWav(audio), {
-    provider: stt.provider,
-    deck: !!deck
+    provider: stt.provider
   })
   if (!result?.ok) throw Error(result?.error || 'Transcription indisponible. Vérifie Réglages → Micro.')
   return (result.text || '').trim()

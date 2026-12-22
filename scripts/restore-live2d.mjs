@@ -1,7 +1,7 @@
 // Restore the unchanged runtime from the latest stable Windows distribution. Never run the installer.
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, writeFileSync, rmSync, chmodSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync, chmodSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { path7za } from '7zip-bin'
@@ -35,6 +35,7 @@ try {
   execFileSync(path7za, ['x', '-t7z', pkg, 'resources/app.asar'], { cwd: dir })
   const core = extractFile(join(dir, 'resources/app.asar'), join('out', 'renderer', filename))
   verify(core, '25ae938cb4fe282ce189b357bcc97e603d1e1f7ec78bf04150d401c23cdc792f')
+  mkdirSync('src/renderer/public', { recursive: true })
   writeFileSync(join('src/renderer/public', filename), core)
 } finally {
   rmSync(dir, { recursive: true, force: true })

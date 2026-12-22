@@ -1,5 +1,4 @@
 import { micButton } from '../lib/micButton.js'
-import { useChatDeck } from './useChatDeck.jsx'
 import { useEffect, useRef, useState, useMemo } from 'react'
 import Avatar from './Avatar.jsx'
 import Live2DStage from './Live2DStage.jsx'
@@ -46,7 +45,7 @@ const SLASH_COMMANDS = [
   { name: 'stop', desc: 'Arrête la génération' }
 ]
 
-export default function Chat({ settings, onSave, onOpenSettings, onMicSettings, pendingAsk, onAskConsumed, onCommands, onCockpit }) {
+export default function Chat({ settings, onSave, onOpenSettings, onMicSettings, pendingAsk, onAskConsumed }) {
   const t = useT()
   const personas = settings.personas || []
   const activePersona =
@@ -551,7 +550,6 @@ export default function Chat({ settings, onSave, onOpenSettings, onMicSettings, 
     if (!job) return
     micJob.current = null
     clearTimeout(job.timer)
-    if (job.take?.id) Promise.resolve(job.take.id).then((id) => window.api.starCitizen.voiceCancel(id))
     recorderRef.current?.stop().catch(() => {})
     recorderRef.current = null
     recordingRef.current = false
@@ -560,56 +558,13 @@ export default function Chat({ settings, onSave, onOpenSettings, onMicSettings, 
     setSttStatus(null)
   }
   useEffect(() => () => abortMic(), [chatId])
-  const deck = useChatDeck({
-    draft: input, persona: chatId, voiceName, stt: settings.stt, busy: recording || transcribing, abortMic, onCommands, onCockpit
-  })
-
-  const [sendingAction, setSendingAction] = useState(false)
-  const pendingAction = useRef(null)
-  useEffect(() => {
-    setSendingAction(false)
-    return () => { pendingAction.current = null }
-  }, [chatId, activeConvId])
-
-  // Seuls le bouton Envoyer et la touche Entrée empruntent cette voie.
-  async function submitDraft(event) {
-    if (!event.isTrusted || event.repeat || event.nativeEvent.isComposing || streaming || pendingAction.current) return
-    if (!deck.typed) return send()
-    if (micJob.current) return
-    const result = deck.submitTyped()
-    if (!result) return
-    const token = {}
-    pendingAction.current = token
-    setSendingAction(true)
-    try {
-      const outcome = await result
-      if (pendingAction.current !== token) return
-      setInput('')
-      if (outcome?.remainder) {
-        if (turns.busy()) setInput(outcome.remainder)
-        else send(outcome.remainder, { skipCommand: true })
-      }
-    } finally {
-      if (pendingAction.current === token) {
-        pendingAction.current = null
-        setSendingAction(false)
-      }
-    }
-  }
-
   async function startMic(source) {
-    if (pendingAction.current) return
     if (micJob.current || recordingRef.current || transcribing) return
     if (!micReady(sttSettingsRef.current)) return setError(t(noService))
-    const job = { source, take: deck.begin() }
+    const job = { source }
     micJob.current = job
     setError(null)
     try {
-      if (job.take) {
-        job.take.id = await job.take.id
-        if (micJob.current !== job) return
-        if (!job.take.id) throw Error(t('Commandes verrouillées'))
-      }
       if (source != null) {
         job.timer = setTimeout(() => {
           if (micJob.current !== job) return
@@ -637,8 +592,6 @@ export default function Chat({ settings, onSave, onOpenSettings, onMicSettings, 
     if (!recordingRef.current) return
     const job = micJob.current
     clearTimeout(job.timer)
-    const started = performance.now()
-    const finish = job.take ? window.api.starCitizen.voiceFinish(job.take.id) : null
     recordingRef.current = false
     setRecording(false)
     if (sttSettingsRef.current?.beeps) beep('stop')
@@ -650,35 +603,18 @@ export default function Chat({ settings, onSave, onOpenSettings, onMicSettings, 
     setTranscribing(true)
     const stt = sttSettingsRef.current
     let clean = ''
-    let mixed = false
     try {
       const blob = await rec.stop()
-      if (job.take) job.take.accepted = await finish
       if (micJob.current !== job) return
       const audio = await blobToFloat32Mono16k(blob)
-      // Une dictée longue reste une conversation. Elle ne peut pas piloter le jeu.
-      if (job.take && audio.length > 160000) {
-        job.take.accepted = false
-        window.api.starCitizen.voiceCancel(job.take.id)
-      } else if (job.take && (!job.take.accepted || audio.length < 4000 ||
-          !audio.some((v) => Math.abs(v) > 0.015))) return
       if (audio.length >= 1600) {
         // >= ~0,1 s : on transcrit (sinon rien à faire)
         setSttStatus(t('Transcription…'))
         clean = await dictate(audio, stt, {
-          deck: !!job.take?.accepted,
           current: () => micJob.current === job
         })
       }
       if (micJob.current !== job) return
-      if (await deck.report(clean, () => micJob.current === job)) return
-      if (micJob.current !== job) return
-      const outcome = await deck.consume(job.take, clean, performance.now() - started)
-      if (micJob.current !== job || outcome === true) return
-      if (outcome?.remainder) {
-        clean = outcome.remainder
-        mixed = true
-      }
     } catch (err) {
       if (micJob.current !== job) return
       setError(t('Transcription échouée : {error}', { error: t.message(err.message) || err }))
@@ -688,8 +624,7 @@ export default function Chat({ settings, onSave, onOpenSettings, onMicSettings, 
 
     if (!clean) return
     // Une commande vocale dictée se déclenche toujours (même sans envoi auto).
-    // Le reste de la dictée ne doit jamais déclencher une deuxième commande.
-    const cmd = !mixed && matchCommand(settings.commands, clean)
+    const cmd = matchCommand(settings.commands, clean)
     if (cmd) {
       executeCommand(cmd)
     } else if (stt.autoSend && !turns.busy()) {
@@ -766,7 +701,7 @@ export default function Chat({ settings, onSave, onOpenSettings, onMicSettings, 
     }
   }, [])
 
-  useEffect(() => window.api.starCitizen.onVoiceMic(edge => toggleMicRef.current(edge)), [])
+  useEffect(() => window.api.stt.onToggle(edge => toggleMicRef.current(edge)), [])
 
   function onKeyDown(e) {
     const m = !streaming ? /^\/(\w*)$/.exec(input) : null
@@ -802,7 +737,7 @@ export default function Chat({ settings, onSave, onOpenSettings, onMicSettings, 
     }
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
-      submitDraft(e)
+      if (!e.repeat && !e.nativeEvent.isComposing) send()
     }
   }
 
@@ -956,7 +891,6 @@ export default function Chat({ settings, onSave, onOpenSettings, onMicSettings, 
             <p>{t('Écris un message ou utilise le micro pour commencer.')}</p>
             <div>
               {!settings.model && <button className="primary" onClick={onOpenSettings}>{t('Choisir un modèle')}</button>}
-              <button onClick={onCockpit}>{t('Accéder au cockpit')}</button>
             </div>
           </section>
         )}
@@ -1128,7 +1062,6 @@ export default function Chat({ settings, onSave, onOpenSettings, onMicSettings, 
             ))}
           </div>
         )}
-        {deck.panel}
         {commandNotice && (
           <div className="mb-2 flex items-center gap-2 text-xs text-lira-accent2">
             <span>⚡</span>
@@ -1167,7 +1100,6 @@ export default function Chat({ settings, onSave, onOpenSettings, onMicSettings, 
         )}
         <div className="flex items-end gap-2">
           <button
-            data-sc-voice="record"
             {...micButton(settings.stt?.hold, toggleMic)}
             disabled={transcribing}
             title={
@@ -1198,8 +1130,6 @@ export default function Chat({ settings, onSave, onOpenSettings, onMicSettings, 
             😊
           </button>
           <textarea
-            data-game-chat=""
-            readOnly={sendingAction}
             ref={inputRef}
             value={input}
             onChange={(e) => {
@@ -1220,9 +1150,8 @@ export default function Chat({ settings, onSave, onOpenSettings, onMicSettings, 
             </button>
           ) : (
             <button
-              data-game-send=""
-              onClick={submitDraft}
-              disabled={sendingAction || !input.trim()}
+              onClick={() => send()}
+              disabled={!input.trim()}
               className="rounded-lg bg-lira-accent/20 px-4 py-3 text-sm font-medium text-lira-accent hover:bg-lira-accent/30 disabled:opacity-40"
             >
               {t('Envoyer')}

@@ -42,34 +42,9 @@ jobs:
       - run: npm run package:win -- --publish never --x64
       - run: node scripts/check-release.mjs
       # Parcours complet sur la compilation empaquetée. Un échec empêche la publication.
-      - name: Parcours complet · standard et navigateurs tactiles
-        timeout-minutes: 8
-        env:
-          LIRA_TEST_BROWSER: C:\Program Files\Google\Chrome\Application\chrome.exe
-        run: node scripts/check-cockpit.cjs
-      - name: Parcours complet · personnage
-        timeout-minutes: 3
-        env:
-          LIRA_TEST_CHARACTER: '1'
-        run: node scripts/check-cockpit.cjs
-      - name: Parcours complet · bibliothèque
-        timeout-minutes: 3
-        env:
-          LIRA_TEST_LIBRARY: '1'
-        run: node scripts/check-cockpit.cjs
-      - name: Parcours complet · poste pilote
-        timeout-minutes: 3
-        env:
-          LIRA_TEST_PILOT: '1'
-        run: node scripts/check-cockpit.cjs
-      - name: Parcours complet · rappel multi-écrans
-        timeout-minutes: 3
-        env:
-          LIRA_TEST_RIGS: '1'
-        run: node scripts/check-cockpit.cjs
-      - name: Parcours complet · tableau de vol
-        timeout-minutes: 3
-        run: node scripts/check-tableau.cjs
+      - name: Parcours complet
+        timeout-minutes: 5
+        run: node scripts/check-app.cjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'workflow_dispatch'
         with:

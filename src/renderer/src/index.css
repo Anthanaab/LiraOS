@@ -82,11 +82,3 @@ input[type='number'] {
 .lira-rail > div:last-child {font:12px Consolas, monospace; color:#8ba3b4}
 .lira-rail + main {min-width:0;background:radial-gradient(ellipse at 70% 0,#10212c88,transparent 70%),#080f17}
 .lira-rail + main :is(button,input,select,textarea):focus-visible {outline:2px solid #65d8ed;outline-offset:2px}
-
-.deck-console .module {border:1px solid #273d4c;background:#0e1a25;border-radius:14px;padding:18px}
-.deck-console .persona-btn {border:1px solid #304b5c;background:#132a39;min-height:40px;color:#c5e1ed}
-.deck-console .persona-btn[aria-pressed=true],.deck-console .persona-btn:hover:not(:disabled) {background:#123d4c;border-color:#56deed;color:#6cecff}
-.deck-console .input {background:#09141e;border-color:#2a4354}
-.deck-banner{background:radial-gradient(ellipse at 75% 60%,#16405199,transparent 60%),linear-gradient(120deg,#102531,#09141e);border:1px solid #285066;position:relative;overflow:hidden}
-.deck-banner img{position:absolute;height:155%;width:48%;top:-23%;right:0;transform:rotate(32deg);pointer-events:none}
-@media(max-width:900px){.deck-banner img{right:-10%;opacity:.5}}

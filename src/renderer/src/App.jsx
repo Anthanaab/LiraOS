@@ -1,39 +1,26 @@
 import { micReady } from '../../shared/stt.js'
-import { listenToRigs } from './lib/rigs.js'
-import { useFlightAlerts } from './components/FlightAlerts.jsx'
-import Fuel from './components/Fuel.jsx'
 import { useEffect, useState } from 'react'
 import Chat from './components/Chat.jsx'
 import Characters from './components/Characters.jsx'
-import CommandCenter from './components/CommandCenter.jsx'
+import Cockpit from './components/Cockpit.jsx'
+import Commands from './components/Commands.jsx'
 import Settings from './components/Settings.jsx'
 import Onboarding from './components/Onboarding.jsx'
 import { IconFuel, LogoMark, IconComms, IconHelmet, IconBolt, IconSliders } from './components/Icons.jsx'
+import { SharedStyles } from './components/settingsUI.jsx'
 import { applySettingsPatch } from '../../shared/settingsPatch.js'
 import { I18nProvider, translate, useT } from './lib/i18n.js'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
 export default function App() {
-  useEffect(listenToRigs, [])
   const [view, setView] = useState('chat')
-  const [studioRequest, requestStudio] = useState(null)
-  useEffect(() => window.api.starCitizen.onOpenStudio(request => {
-    requestStudio(request)
-    setView('fuel')
-  }), [])
-  const [entry,setEntry]=useState(null)
   const [settingsSection, setSettingsSection] = useState('model')
   function openSettings(section='model') {
     setSettingsSection(section)
     setView('settings')
   }
-  function showCommands(tab='buttons',slot){
-    setEntry({tab,slot})
-    setView('commands')
-  }
   const [settings, setSettings] = useState(null)
-  const alerts = useFlightAlerts(settings)
   const [update, setUpdate] = useState(null) // { progress } puis { ready, version, notes }
   const [showNotes, setShowNotes] = useState(false) // changelog déplié ?
   const [version, setVersion] = useState('')
@@ -60,14 +47,10 @@ export default function App() {
     window.caches?.delete('transformers-cache').catch(() => {})
   }, [])
 
-  // Le Deck, l’éditeur du Studio et les projections suivent la langue de Lira.
   useEffect(() => {
     if (!settings) return
     const language = settings.language === 'en' ? 'en' : 'fr'
     document.documentElement.lang = language
-    try {
-      localStorage.setItem('lira-language', language)
-    } catch {}
   }, [settings?.language, !settings])
 
   useEffect(() => {
@@ -120,6 +103,7 @@ export default function App() {
   return (
     <I18nProvider value={lang}>
     <div className="flex h-full flex-col">
+      <SharedStyles />
       {update?.ready && (
         <div className="bg-lira-accent/15 text-lira-accent">
           <div className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
@@ -181,7 +165,7 @@ export default function App() {
       {settings.sttNotice && !micReady(settings.stt) && view !== 'settings' && (
         <div role="status" className="flex items-center justify-between gap-3 bg-lira-accent/15 px-4 py-2 text-xs text-lira-accent">
           <span>
-            {t('Lira ne transcrit plus la voix sur ce PC. Pour parler au chat et au cockpit, choisis un service en ligne.')}
+            {t('Lira ne transcrit plus la voix sur ce PC. Pour parler au chat, choisis un service en ligne.')}
           </span>
           <span className="flex shrink-0 gap-2">
             <button className="persona-btn" onClick={() => openSettings('mic')}>{t('Régler le micro')}</button>
@@ -196,18 +180,16 @@ export default function App() {
           <LogoMark /><b className="rail-brand">LIRA<span>OS</span></b>
         </div>
         <NavButton active={view === 'chat'} onClick={() => setView('chat')} label={t('Chat')} Icon={IconComms} />
-        <NavButton active={view === 'fuel'} onClick={() => setView('fuel')} label="Cockpit" Icon={IconFuel} />
-        <NavButton active={view === 'commands'} onClick={() => showCommands()} label={t('Commandes')} Icon={IconBolt} />
+        <NavButton active={view === 'commands'} onClick={() => setView('commands')} label={t('Commandes')} Icon={IconBolt} />
         <NavButton active={view === 'personas'} onClick={() => setView('personas')} label={t('Personnages')} Icon={IconHelmet} />
         <NavButton active={view === 'settings'} onClick={() => openSettings()} label={t('Réglages')} Icon={IconSliders} />
+        <NavButton active={view === 'cockpit'} onClick={() => setView('cockpit')} label="Cockpit" Icon={IconFuel} />
         {version && <div className="mt-auto pt-2 text-[9px] text-lira-muted">v{version}</div>}
       </nav>
 
       <main className="flex-1 overflow-hidden">
         {view === 'chat' && (
           <Chat
-            onCommands={()=>showCommands('voice')}
-            onCockpit={()=>setView('fuel')}
             settings={settings}
             onSave={saveSettings}
             onOpenSettings={() => openSettings()}
@@ -217,8 +199,8 @@ export default function App() {
           />
         )}
         {view === 'personas' && <Characters settings={settings} onSave={saveSettings} />}
-        {view === 'fuel' && <Fuel studioRequest={studioRequest} consumed={requestStudio} alerts={alerts} onCommands={showCommands} />}
-        {view === 'commands' && <CommandCenter onVoiceSettings={()=>openSettings('voice')} entry={entry} onCockpit={()=>setView('fuel')} settings={settings} onSave={saveSettings} />}
+        {view === 'commands' && <Commands settings={settings} onSave={saveSettings} />}
+        {view === 'cockpit' && <Cockpit />}
         {view === 'settings' && <Settings initial={settingsSection} settings={settings} onSave={saveSettings} />}
       </main>
       </div>

@@ -61,8 +61,9 @@ export default function Commands({ settings, onSave }) {
   }
 
   return (
-    <div className="general-commands space-y-6">
-      <Section title={t('Commandes du chat')} subtitle={t("Associe un mot-clé à une application, une adresse web, un outil ou un message. Ces commandes restent indépendantes du jeu.")}>
+    <div className="work-area h-full overflow-y-auto">
+    <div className="work-content general-commands space-y-6">
+      <Section title={t('Commandes du chat')} subtitle={t("Associe un mot-clé à une application, une adresse web, un outil ou un message.")}>
         <label className="flex items-start gap-3 rounded-lg border border-lira-border p-3">
           <input
             type="checkbox"
@@ -192,6 +193,7 @@ export default function Commands({ settings, onSave }) {
       </Section>
 
       <SaveBar {...saving} />
+    </div>
     </div>
   )
 }

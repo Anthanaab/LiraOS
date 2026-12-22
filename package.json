@@ -1,7 +1,7 @@
 {
   "name": "liraos",
   "version": "0.1.67",
-  "description": "LiraOS — Assistant personnel et instruments de vol indépendants",
+  "description": "LiraOS — Assistant personnel",
   "author": "Antha",
   "license": "MIT",
   "main": "./out/main/index.js",
@@ -31,7 +31,7 @@
     ],
     "extraFiles": [
       {
-        "from": "docs/cockpit-local.md",
+        "from": "docs/notice.md",
         "to": "LIRE-AVANT-UTILISATION.txt"
       }
     ],
@@ -52,17 +52,13 @@
     }
   },
   "dependencies": {
-    "@grpc/grpc-js": "^1.14.7",
     "electron-updater": "^6.8.11",
     "koffi": "3.5.1",
     "msedge-tts": "2.1.1",
     "pixi-live2d-display": "^0.4.0",
     "pixi.js": "^6.5.10",
-    "protobufjs": "^7.6.6",
-    "qrcode.react": "4.2.0",
     "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1",
-    "selfsigned": "5.5.0"
+    "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
     "@electron/asar": "^3.4.1",

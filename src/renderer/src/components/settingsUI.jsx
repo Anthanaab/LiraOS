@@ -89,7 +89,6 @@ export function ScreenShell({ title, tabs, action, embedded, children }) {
         {tabs}
         {children}
       </div>
-      <SharedStyles />
     </div>
   )
 }
@@ -212,7 +211,7 @@ export function AvatarRow({ src, name, accent, onPick, onRemove }) {
   )
 }
 
-// Styles partagés (.input, .persona-btn) injectés une fois par écran.
+// Styles partagés (.input, .persona-btn) injectés une fois par l’application.
 export function SharedStyles() {
   return (
     <style>{`

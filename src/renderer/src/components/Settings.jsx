@@ -1,5 +1,5 @@
 import { Children, useState, useEffect, useRef } from 'react'
-import { useDraft, SharedStyles, SaveBar, Field, AvatarRow } from './settingsUI.jsx'
+import { useDraft, SaveBar, Field, AvatarRow } from './settingsUI.jsx'
 import WindowsVoice from './WindowsVoice.jsx'
 import Tools from './Tools.jsx'
 import Advanced from './Advanced.jsx'
@@ -57,7 +57,6 @@ function SettingsLayout({ title, children, initial, busy, saving }) {
   const pages = Children.toArray(children).filter((item) => item.props.tab === current)
   return (
     <section className="work-area preferences">
-      <SharedStyles />
       <div className="work-content">
         <div className="work-head">
           <h1>{title}</h1>
@@ -575,7 +574,7 @@ export default function Settings({ settings, onSave, initial='model' }) {
           {!voicesError && previewNote && <p role="status" className="mt-1 text-sm text-lira-accent">{t.message(previewNote)}</p>}
           <p className="mt-1 text-xs text-lira-muted">
             {windows
-              ? t('Le chat, les confirmations du Deck et les répliques du personnage sont lus sur ce PC, sans Edge TTS. Le micro et le modèle de chat gardent leurs propres réglages.')
+              ? t('Le chat et les répliques du personnage sont lus sur ce PC, sans Edge TTS. Le micro et le modèle de chat gardent leurs propres réglages.')
               : t('Edge TTS reçoit le texte à lire. En cas d’échec, Lira cherche une voix locale de la même langue sur ce PC.')}
           </p>
           <p className="mt-1 text-xs text-lira-muted">
@@ -637,7 +636,7 @@ export default function Settings({ settings, onSave, initial='model' }) {
             <option value="custom">{t('Personnalisé (compatible API OpenAI)')}</option>
           </select>
           <p className="mt-1 text-xs text-lira-muted">
-            {t('Ce choix s’applique au chat, au Deck vocal et aux essais. Chaque prise audio est envoyée au service choisi.')}
+            {t('Ce choix s’applique au chat et aux essais. Chaque prise audio est envoyée au service choisi.')}
           </p>
         </Field>
 
