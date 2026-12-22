@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { systemVoices } from '../lib/speech.js'
+import { useT } from '../lib/i18n.js'
 
 export default function WindowsVoice({ value = '', onChange, language, persona = false }) {
+  const t = useT()
   const [voices, setVoices] = useState(systemVoices)
   useEffect(() => {
     const speech = window.speechSynthesis
@@ -17,18 +19,18 @@ export default function WindowsVoice({ value = '', onChange, language, persona =
     <div className="flex-1 min-w-0">
       <select
         className="input w-full"
-        aria-label={persona ? 'Voix Windows du persona' : 'Voix Windows'}
+        aria-label={persona ? t('Voix Windows du persona') : t('Voix Windows')}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       >
         <option value="">
           {persona
-            ? 'Voix Windows par défaut de Lira'
-            : 'Automatique · ' + (lang === 'fr' ? 'français' : 'anglais')}
+            ? t('Voix Windows par défaut de Lira')
+            : t('Automatique') + ' · ' + (lang === 'fr' ? t('français') : t('anglais'))}
         </option>
         {absent && (
           <option value={value} disabled>
-            Voix absente de ce PC
+            {t('Voix absente de ce PC')}
           </option>
         )}
         {voices.map((v) => (
@@ -39,8 +41,7 @@ export default function WindowsVoice({ value = '', onChange, language, persona =
       </select>
       {(noDefault || absent || !voices.length) && (
         <p className="text-xs text-amber-300 mt-1" role="status">
-          Voix indisponible. Choisis une voix locale ou ajoute une voix dans les paramètres de Windows, puis
-          relance Lira.
+          {t('Voix indisponible. Choisis une voix locale ou ajoute une voix dans les paramètres de Windows, puis relance Lira.')}
         </p>
       )}
     </div>

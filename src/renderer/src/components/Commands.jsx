@@ -62,7 +62,7 @@ export default function Commands({ settings, onSave }) {
 
   return (
     <div className="general-commands space-y-6">
-      <Section title="Commandes du chat" subtitle={t("Associe un mot-clé à une application, une adresse web, un outil ou un message. Ces commandes restent indépendantes du jeu.")}>
+      <Section title={t('Commandes du chat')} subtitle={t("Associe un mot-clé à une application, une adresse web, un outil ou un message. Ces commandes restent indépendantes du jeu.")}>
         <label className="flex items-start gap-3 rounded-lg border border-lira-border p-3">
           <input
             type="checkbox"
@@ -187,7 +187,7 @@ export default function Commands({ settings, onSave }) {
         </button>
 
         <p className="text-xs text-lira-muted">
-          Les commandes vocales ne peuvent pas envoyer de frappes clavier. Les anciens raccourcis ont été retirés.
+          {t('Les commandes vocales ne peuvent pas envoyer de frappes clavier. Les anciens raccourcis ont été retirés.')}
         </p>
       </Section>
 

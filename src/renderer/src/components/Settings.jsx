@@ -40,6 +40,7 @@ const MODEL_SUGGESTIONS = {
 }
 
 function SettingsLayout({ title, children, initial, busy, onSave, saved }) {
+  const t = useT()
   const [current, select] = useState(initial)
   const sections = Children.toArray(children)
   const page = sections.find(item => item.props.id === current) || sections[0]
@@ -48,10 +49,10 @@ function SettingsLayout({ title, children, initial, busy, onSave, saved }) {
       <SharedStyles />
       <div className="work-content">
         <div className="work-head">
-          <div><p className="eyebrow">LIRA OS / SYSTÈME</p><h1>{title}</h1></div>
+          <div><p className="eyebrow">{t('LIRA OS / SYSTÈME')}</p><h1>{title}</h1></div>
         </div>
         <div className="settings-layout">
-          <nav aria-label="Catégories de réglages">
+          <nav aria-label={t('Catégories de réglages')}>
             {sections.map(({props})=>(
               <button key={props.id} type="button" disabled={busy && props.id!==page.props.id}
                 aria-pressed={props.id===page.props.id} onClick={()=>select(props.id)}>{props.title}</button>
@@ -531,15 +532,15 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
         </label>
 
         <Field label={t('Moteur de synthèse')}>
-          <select className="input" aria-label="Moteur de synthèse" value={draft.voice.engine || 'edge'}
+          <select className="input" aria-label={t('Moteur de synthèse')} value={draft.voice.engine || 'edge'}
             onChange={(e) => {
               stopSpeech()
               set('voice.engine', e.target.value)
               setVoicesError(null)
               setPreviewNote('')
             }}>
-            <option value="windows">Windows · voix installées sur ce PC</option>
-            <option value="edge">Microsoft Edge TTS · en ligne</option>
+            <option value="windows">{t('Windows · voix installées sur ce PC')}</option>
+            <option value="edge">{t('Microsoft Edge TTS · en ligne')}</option>
           </select>
         </Field>
         <Field label={t('Voix (par défaut)')}>
@@ -573,15 +574,15 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
           </div>
           {windows && (
             <label className="flex items-center gap-3 pt-3 pb-1">
-              Débit de la voix Windows
-              <input aria-label="Débit de la voix Windows" type="range" min="0.75" max="1.25" step="0.05"
+              {t('Débit de la voix Windows')}
+              <input aria-label={t('Débit de la voix Windows')} type="range" min="0.75" max="1.25" step="0.05"
                 value={draft.voice.windowsRate ?? 1}
                 onChange={e => set('voice.windowsRate', Number(e.target.value))} />
-              <span>{Math.round(100 * (draft.voice.windowsRate ?? 1))} %</span>
+              <span>{t('{percent} %', { percent: Math.round(100 * (draft.voice.windowsRate ?? 1)) })}</span>
             </label>
           )}
           <div className="flex items-center gap-2 pt-3 pb-1">
-            <select className="input min-w-0 flex-1" aria-label="Phrase d’essai" disabled={testingVoice}
+            <select className="input min-w-0 flex-1" aria-label={t('Phrase d’essai')} disabled={testingVoice}
               value={sample} onChange={(e) => { setSample(e.target.value); setPreviewNote(''); setVoicesError(null) }}>
               {Object.entries(samples).map(([id,line]) => <option key={id} value={id}>{line}</option>)}
             </select>
@@ -589,13 +590,13 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
               {testingVoice ? '…' : t('▶ Tester')}
             </button>
           </div>
-          {saveBeforeEdge && <p className="text-xs text-amber-300">Enregistre le changement avant d’essayer Edge TTS en ligne.</p>}
-          {voicesError && <p role="alert" className="mt-1 text-sm text-red-300">{voicesError}</p>}
-          {!voicesError && previewNote && <p role="status" className="mt-1 text-sm text-lira-accent">{previewNote}</p>}
+          {saveBeforeEdge && <p className="text-xs text-amber-300">{t('Enregistre le changement avant d’essayer Edge TTS en ligne.')}</p>}
+          {voicesError && <p role="alert" className="mt-1 text-sm text-red-300">{t.message(voicesError)}</p>}
+          {!voicesError && previewNote && <p role="status" className="mt-1 text-sm text-lira-accent">{t.message(previewNote)}</p>}
           <p className="mt-1 text-xs text-lira-muted">
             {windows
-              ? 'Le chat, les confirmations du Deck et les répliques du persona sont lus sur ce PC, sans Edge TTS. Le micro et le modèle de chat gardent leurs propres réglages.'
-              : 'Edge TTS reçoit le texte à lire. En cas d’échec, Lira cherche une voix locale de la même langue sur ce PC.'}
+              ? t('Le chat, les confirmations du Deck et les répliques du persona sont lus sur ce PC, sans Edge TTS. Le micro et le modèle de chat gardent leurs propres réglages.')
+              : t('Edge TTS reçoit le texte à lire. En cas d’échec, Lira cherche une voix locale de la même langue sur ce PC.')}
           </p>
           <p className="mt-1 text-xs text-lira-muted">
             {t('Tu peux aussi choisir une voix par personnage dans Personas.')}
@@ -605,10 +606,10 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
 
       {/* Micro / dictée (STT) */}
       <SettingsPage id="mic" title={t('Micro')} subtitle={t('Parle à ton IA — reconnaissance vocale locale (Whisper).')}>
-        <Field label="Mode du micro">
-          <select className="input h-11" aria-label="Mode du micro" value={draft.stt.hold ? 'hold' : 'toggle'} onChange={e => set('stt.hold', e.target.value === 'hold')}>
-            <option value="toggle">Bascule · appuyer pour démarrer puis pour terminer</option>
-            <option value="hold">Maintien · relâcher pour terminer</option>
+        <Field label={t('Mode du micro')}>
+          <select className="input h-11" aria-label={t('Mode du micro')} value={draft.stt.hold ? 'hold' : 'toggle'} onChange={e => set('stt.hold', e.target.value === 'hold')}>
+            <option value="toggle">{t('Bascule · appuyer pour démarrer puis pour terminer')}</option>
+            <option value="hold">{t('Maintien · relâcher pour terminer')}</option>
           </select>
         </Field>
         <Field label={t('Raccourci micro — marche partout, même en jeu')}>
@@ -638,13 +639,13 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
             </p>
           )}
           <p className="mt-1 text-xs text-lira-muted">
-            {draft.stt.hold ? 'Garde le bouton ou la touche micro enfoncé en parlant. Le maintien global est disponible sous Windows uniquement. Privilégie une touche F inutilisée.' : t("1er appui = démarre la dictée, 2e appui = arrête et envoie. Fonctionne partout, même quand un jeu est au premier plan. Privilégie une combinaison ou une touche F (ex. Alt+Q, F4) que le jeu n'utilise pas — évite une lettre seule (elle serait captée même en écrivant). Enregistre pour l'activer. Tu peux aussi cliquer le bouton 🎤 dans le chat.")}
+            {draft.stt.hold ? t('Garde le bouton ou la touche micro enfoncé en parlant. Le maintien global est disponible sous Windows uniquement. Privilégie une touche F inutilisée.') : t("1er appui = démarre la dictée, 2e appui = arrête et envoie. Fonctionne partout, même quand un jeu est au premier plan. Privilégie une combinaison ou une touche F (ex. Alt+Q, F4) que le jeu n'utilise pas — évite une lettre seule (elle serait captée même en écrivant). Enregistre pour l'activer. Tu peux aussi cliquer le bouton 🎤 dans le chat.")}
           </p>
         </Field>
 
         <Field label={t('Moteur de reconnaissance')}>
           <select
-            aria-label="Moteur de reconnaissance"
+            aria-label={t('Moteur de reconnaissance')}
             value={draft.stt.provider || 'local'}
             onChange={(e) => set('stt.provider', e.target.value)}
             className="input"
@@ -656,7 +657,7 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
             <option value="custom">{t('Personnalisé (compatible API OpenAI)')}</option>
           </select>
           <p className="mt-1 text-xs text-lira-muted">
-            Ce choix s’applique au chat, au Deck vocal et aux essais. En ligne, chaque prise audio est envoyée au service choisi. Enregistre le réglage avant un essai.
+            {t('Ce choix s’applique au chat, au Deck vocal et aux essais. En ligne, chaque prise audio est envoyée au service choisi. Enregistre le réglage avant un essai.')}
           </p>
         </Field>
 
@@ -880,7 +881,7 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
               className="rounded-lg bg-lira-accent/20 px-4 py-2 text-sm font-medium text-lira-accent hover:bg-lira-accent/30 disabled:opacity-40"
               title={t('Voix de synthèse → reconnaissance (ne teste pas ta voix réelle)')}
             >
-              {windows || settings.voice.engine === 'windows' ? 'Test sans micro · Edge TTS requis' : t('Test sans micro')}
+              {windows || settings.voice.engine === 'windows' ? t('Test sans micro · Edge TTS requis') : t('Test sans micro')}
             </button>
           </div>
           {sttTest.status && <p className="mt-2 text-xs text-lira-muted">{sttTest.status}</p>}
@@ -895,7 +896,7 @@ export default function Settings({ settings, onSave, gpu, initial='model' }) {
               )}
             </div>
           )}
-          {sttTest.error && <p className="mt-2 text-xs text-red-400">{sttTest.error}</p>}
+          {sttTest.error && <p className="mt-2 text-xs text-red-400">{t.message(sttTest.error)}</p>}
           <p className="mt-1 text-xs text-lira-muted">
             {t('Clique « Parler », dis ta phrase, puis « Arrêter » : tu testes la précision réelle de ton micro avec le modèle choisi. La précision dépend beaucoup du modèle (Base < Small).')}
           </p>

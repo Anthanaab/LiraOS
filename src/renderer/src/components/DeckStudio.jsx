@@ -4,9 +4,11 @@ import './DeckStudio.css'
 
 import { RigControls } from './RigControls.jsx'
 import { rigLibrary } from '../lib/rigs.js'
+import { useT } from '../lib/i18n.js'
 const slots = Array.from({ length: 8 }, (_, i) => i + 1)
 
 function Mini({ screen, active, onClick, preview, monitor }) {
+  const t = useT()
   const { slot, page } = screen
   const entry = screen.book.entries[preview?.active] || screen.entry
   const layout = preview?.layout || entry.layout
@@ -42,12 +44,13 @@ function Mini({ screen, active, onClick, preview, monitor }) {
       </i>
       <small>{d.name || 'Page ' + (index + 1)}</small>
       <small className="studioStatus" data-state={monitor?.status || 'Déconnecté'}>
-        {monitor?.status || 'Déconnecté'}
+        {t.message(monitor?.status || 'Déconnecté')}
       </small>
     </button>
   )
 }
 export function DeckStudio({ request, onSlot, close, clients, data }) {
+  const t = useT()
   const dialog = useRef(null),
     frame = useRef(null),
     deck = useRef(null)
@@ -68,7 +71,7 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
           send('library', { tab })
         }}
       >
-        {label}
+        {t(label)}
       </button>
     )
   }
@@ -88,7 +91,7 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
     if (previousRequest.current === request) return
     previousRequest.current = request
     if (mode !== 'edit' || draft) {
-      setNotice('Termine la modification en cours avant de changer de poste.')
+      setNotice(t('Termine la modification en cours avant de changer de poste.'))
       return
     }
     setTarget(request)
@@ -131,7 +134,7 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
         deck.current = module
         reload()
       })
-      .catch(() => setNotice('Bibliothèques indisponibles. Ferme et rouvre le Studio.'))
+      .catch(() => setNotice(t('Bibliothèques indisponibles. Ferme et rouvre le Studio.')))
     let timer
     async function update() {
       try {
@@ -175,7 +178,7 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
       }
       if (data?.type === 'studio-copy') {
         clipboard.current = data.value
-        setNotice('Copié. Choisis un autre cockpit, puis Coller.')
+        setNotice(t('Copié. Choisis un autre cockpit, puis Coller.'))
         return
       }
       if (data?.type !== 'studio-state') return
@@ -202,7 +205,7 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
   function leave(next) {
     if (
       draft &&
-      !window.confirm('Quitter l’aperçu et conserver le brouillon local du cockpit ' + slot + ' ?')
+      !window.confirm(t('Quitter l’aperçu et conserver le brouillon local du cockpit {slot} ?', { slot }))
     )
       return
     send('discard')
@@ -217,7 +220,7 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
       localStorage.setItem(current.light + key, String(value))
       reload()
     } catch {
-      setNotice('Réglage non enregistré.')
+      setNotice(t('Réglage non enregistré.'))
     }
   }
   function toggleNight() {
@@ -233,7 +236,7 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
       setNight(!night)
       reload()
     } catch {
-      setNotice('Réglage de nuit impossible. Vérifie le stockage.')
+      setNotice(t('Réglage de nuit impossible. Vérifie le stockage.'))
     }
   }
   const station = monitors.filter((m) => m.slot === slot)
@@ -247,17 +250,17 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
     ).catch(() => false)
     setNotice(
       !ok
-        ? 'Écran indisponible. Actualise la connexion.'
+        ? t('Écran indisponible. Actualise la connexion.')
         : prop === 'slot'
-          ? 'Poste attribué. Les actions de cet écran restent verrouillées.'
-          : 'Écran mis à jour.'
+          ? t('Poste attribué. Les actions de cet écran restent verrouillées.')
+          : t('Écran mis à jour.')
     )
   }
   return createPortal(
     <dialog
       className="studioShell"
       data-mode={mode}
-      aria-label="Éditeur de cockpits · Lira Deck Studio"
+      aria-label={t('Éditeur de cockpits · Lira Deck Studio')}
       ref={dialog}
       onCancel={(e) => {
         e.preventDefault()
@@ -272,44 +275,44 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
         </strong>
         <span className="studioSource" data-live={inGame && mode !== 'test'}>
           {mode === 'test'
-            ? 'Démonstration'
+            ? t('Démonstration')
             : inGame
-              ? 'Connecté au jeu' + (liveModel ? ' · ' + liveModel : '')
-              : 'Démonstration'}
+              ? t('Connecté au jeu') + (liveModel ? ' · ' + liveModel : '')
+              : t('Démonstration')}
         </span>
         <output role="status">
-          {notice ||
-            (ships && 'Configurations multi-écrans') ||
+          {t.message(notice) ||
+            (ships && t('Configurations multi-écrans')) ||
             (mode === 'profiles'
-              ? 'Cockpit ' + slot + ' · réglages enregistrés immédiatement'
+              ? t('Cockpit {slot} · réglages enregistrés immédiatement', { slot })
               : mode === 'test'
-                ? 'Test local · aucun envoi au jeu'
+                ? t('Test local · aucun envoi au jeu')
                 : draft
-                  ? 'Aperçu en direct · commandes suspendues'
-                  : 'Cockpit ' + slot + ' · valeurs d’exemple')}
+                  ? t('Aperçu en direct · commandes suspendues')
+                  : t('Cockpit {slot} · valeurs d’exemple', { slot }))}
         </output>
         {ships ? (
           <>
             <button className="studioApply" onClick={closeShips}>
-              Retour à l’éditeur
+              {t('Retour à l’éditeur')}
             </button>
-            <button onClick={() => leave(close)}>Fermer</button>
+            <button onClick={() => leave(close)}>{t('Fermer')}</button>
           </>
         ) : mode === 'edit' ? (
           <>
-            <button onClick={() => send('compose')}>Composer</button>
-            <button onClick={() => send('test')}>Tester</button>
+            <button onClick={() => send('compose')}>{t('Composer')}</button>
+            <button onClick={() => send('test')}>{t('Tester')}</button>
             <button disabled={!draft} onClick={() => send('cancel')}>
-              Annuler
+              {t('Annuler')}
             </button>
             <button className="studioApply" disabled={!draft} onClick={() => send('save')}>
-              Enregistrer
+              {t('Enregistrer')}
             </button>
-            <button onClick={() => leave(close)}>Fermer</button>
+            <button onClick={() => leave(close)}>{t('Fermer')}</button>
           </>
         ) : (
           <button className="studioApply" onClick={() => send('back')}>
-            Retour à l’éditeur
+            {t('Retour à l’éditeur')}
           </button>
         )}
       </div>
@@ -349,15 +352,15 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
             {libraryButton('display', 'Écran et rôle')}
             {libraryButton('transfer', 'Transférer')}
             <button className="launchDeck" onClick={() => window.api.starCitizen.openDeck(slot)}>
-              Ouvrir le cockpit {slot} ↗
+              {t('Ouvrir le cockpit {slot}', { slot })} ↗
             </button>
           </div>
           <div className="studioControls">
             <select
-              aria-label="Profil du cockpit"
+              aria-label={t('Profil du cockpit')}
               value={draft?.active ?? current.book.active}
               onChange={(e) => {
-                if (!draft || confirm('Remplacer le brouillon par ce profil ?'))
+                if (!draft || confirm(t('Remplacer le brouillon par ce profil ?')))
                   send('profile', { index: Number(e.target.value) })
               }}
             >
@@ -367,9 +370,9 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
                 </option>
               ))}
             </select>
-            <button onClick={() => send('identify')}>Identifier {slot}</button>
+            <button onClick={() => send('identify')}>{t('Identifier {slot}', { slot })}</button>
             <label>
-              Lumière{' '}
+              {t('Lumière')}{' '}
               <input
                 type="range"
                 min="20"
@@ -380,42 +383,42 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
               {current.brightness} %
             </label>
             <select
-              aria-label="Cadence maximale du cockpit"
+              aria-label={t('Cadence maximale du cockpit')}
               value={current.hz}
               onChange={(e) => display('-hz', e.target.value)}
             >
-              <option value={0}>Hz auto</option>
+              <option value={0}>{t('Hz auto')}</option>
               {[4, 8, 10, 16].map((hz) => (
                 <option key={hz} value={hz}>
                   {hz} Hz
                 </option>
               ))}
             </select>
-            <button aria-pressed={night} onClick={toggleNight} title="Synchroniser les huit cockpits">
-              {night ? 'Rétablir le jour' : 'Nuit · tous'}
+            <button aria-pressed={night} onClick={toggleNight} title={t('Synchroniser les huit cockpits')}>
+              {night ? t('Rétablir le jour') : t('Nuit · tous')}
             </button>
 
             <details className="viewSizes" name="deck-options">
-              <summary>Écrans · {station.length}</summary>
+              <summary>{t('Écrans · {count}', { count: station.length })}</summary>
               <div>
-                <b>Cockpit {slot} · aperçu à l’échelle</b>
+                <b>{t('Cockpit {slot} · aperçu à l’échelle', { slot })}</b>
                 {station.length === 0 && (
-                  <p>Ouvre un Deck ou associe un navigateur pour obtenir sa résolution.</p>
+                  <p>{t('Ouvre un Deck ou associe un navigateur pour obtenir sa résolution.')}</p>
                 )}
                 {localMonitor && (
                   <button
                     className="toggleHud"
                     onClick={() => window.api.starCitizen.studioOverlay(slot, !localMonitor.overlay)}
                   >
-                    {localMonitor.overlay ? 'Masquer' : 'Afficher'} le HUD transparent
+                    {localMonitor.overlay ? t('Masquer le HUD transparent') : t('Afficher le HUD transparent')}
                   </button>
                 )}
                 {station.map((m, i) => (
                   <section key={i}>
-                    {m.image && <img src={m.image} alt={'Vue de ' + m.name} />}
+                    {m.image && <img src={m.image} alt={t('Vue de {name}', { name: t.message(m.name) })} />}
                     <span>
-                      {m.name} · {m.status}{' '}
-                      {m.remote ? ' · ' + (m.latency ?? '—') + ' ms · ' + (m.rate ?? '—') + ' i/s' : ''}
+                      {t.message(m.name)} · {t.message(m.status)}{' '}
+                      {m.remote ? ' · ' + (m.latency ?? '—') + ' ms · ' + t('{rate} i/s', { rate: m.rate ?? '—' }) : ''}
                     </span>
                     <button
                       disabled={!m.viewport}
@@ -424,7 +427,7 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
                         send('size', { viewport: m.viewport })
                       }}
                     >
-                      {m.viewport?.replace('x', ' × ') || 'En attente'}
+                      {m.viewport?.replace('x', ' × ') || t('En attente')}
                     </button>
                   </section>
                 ))}
@@ -434,29 +437,28 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
                     send('size')
                   }}
                 >
-                  Formats courants
+                  {t('Formats courants')}
                 </button>
               </div>
             </details>
             {connected.length > 0 && (
               <details name="deck-options" className="studioNetwork">
-                <summary>Réseau · {connected.length}</summary>
+                <summary>{t('Réseau · {count}', { count: connected.length })}</summary>
                 <div>
-                  <b>Écrans approuvés</b>
+                  <b>{t('Écrans approuvés')}</b>
                   <p>
-                    Changer de cockpit retire les droits de commande de cet écran. Une page imposée remplace
-                    le libre choix du navigateur.
+                    {t('Changer de cockpit retire les droits de commande de cet écran. Une page imposée remplace le libre choix du navigateur.')}
                   </p>
                   {connected.map((c, i) => (
                     <section key={c.id}>
-                      <b>{c.name || 'Écran ' + (i + 1)}</b>
+                      <b>{c.name || t('Écran {n}', { n: i + 1 })}</b>
                       <small>
-                        {c.page == null ? 'En pause' : c.page ? 'Page ' + c.page : 'Jauges'} ·{' '}
-                        {c.latency ?? '—'} ms · {c.rate ?? '—'} i/s {c.limited ? '· Éco' : ''}
+                        {c.page == null ? t('En pause') : c.page ? 'Page ' + c.page : t('Jauges')} ·{' '}
+                        {c.latency ?? '—'} ms · {t('{rate} i/s', { rate: c.rate ?? '—' })} {c.limited ? '· ' + t('Éco') : ''}
                       </small>
                       <select
                         data-sc-slot={c.id}
-                        aria-label={'Poste réseau ' + (i + 1)}
+                        aria-label={t('Poste réseau {n}', { n: i + 1 })}
                         value={c.slot}
                         onChange={(e) => assign(c, 'slot', Number(e.target.value))}
                       >
@@ -468,11 +470,11 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
                       </select>
                       <select
                         disabled={!!draft}
-                        aria-label={'Page réseau ' + (i + 1)}
+                        aria-label={t('Page réseau {n}', { n: i + 1 })}
                         value={c.pin || 0}
                         onChange={(e) => assign(c, 'page', Number(e.target.value))}
                       >
-                        <option value="0">Page libre</option>
+                        <option value="0">{t('Page libre')}</option>
                         {screens[c.slot - 1].entry.layout.details.map((page, j) => (
                           <option key={j} value={j + 1}>
                             {j + 1} · {page.name}
@@ -480,13 +482,13 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
                         ))}
                       </select>
                       <select
-                        aria-label={'Cadence réseau ' + (i + 1)}
+                        aria-label={t('Cadence réseau {n}', { n: i + 1 })}
                         value={c.fps}
                         onChange={(e) => assign(c, 'fps', Number(e.target.value))}
                       >
                         {[8, 12, 16].map((n) => (
                           <option key={n} value={n}>
-                            {n} i/s max.
+                            {t('{n} i/s max.', { n })}
                           </option>
                         ))}
                       </select>
@@ -500,16 +502,15 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
                 ? peers
                     .map(
                       (c) =>
-                        (c.name || 'Réseau') +
+                        (c.name || t('Réseau')) +
                         ' · ' +
                         (c.latency ?? '—') +
                         ' ms · ' +
-                        (c.rate ?? '—') +
-                        ' i/s' +
-                        (c.limited ? ' · Éco' : '')
+                        t('{rate} i/s', { rate: c.rate ?? '—' }) +
+                        (c.limited ? ' · ' + t('Éco') : '')
                     )
                     .join(' / ')
-                : 'Aucun écran réseau'}
+                : t('Aucun écran réseau')}
             </small>
           </div>
           <iframe
@@ -520,7 +521,7 @@ export function DeckStudio({ request, onSlot, close, clients, data }) {
               if (clipboard.current) send('pasteReady', { value: clipboard.current })
             }}
             key={slot + '-' + version}
-            title="Éditeur du cockpit"
+            title={t('Éditeur du cockpit')}
             src={'./deck/index.html?studio=1&slot=' + slot}
           />
         </>

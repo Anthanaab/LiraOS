@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { rigLibrary } from '../lib/rigs.js'
+import { useT } from '../lib/i18n.js'
 
 const api = window.api.starCitizen
 function legacy() {
@@ -13,6 +14,7 @@ function legacy() {
   return []
 }
 export function RigControls({ model, draft, notice, reload, screens, onToggle }) {
+  const t = useT()
   const [rigs, set] = useState([]),
     [name, choose] = useState(''),
     [title, titleTo] = useState('')
@@ -59,26 +61,26 @@ export function RigControls({ model, draft, notice, reload, screens, onToggle })
       try {
         lib.current.applyViews(selected.views)
         reload()
-        notice('Ancienne configuration rappelée. Mémorise-la pour associer les écrans.')
+        notice(t('Ancienne configuration rappelée. Mémorise-la pour associer les écrans.'))
       } catch {
-        notice('Profil ou page introuvable.')
+        notice(t('Profil ou page introuvable.'))
       }
       return
     }
     const replace = op === 'store' && rigs.some((x) => x.name === key && !x.legacy)
-    if (replace && !confirm('Remplacer « ' + key + ' » par les postes actuels ?')) return
-    if (op === 'remove' && !confirm('Retirer « ' + name + ' » et conserver les profils ?')) return
+    if (replace && !confirm(t('Remplacer « {key} » par les postes actuels ?', { key }))) return
+    if (op === 'remove' && !confirm(t('Retirer « {name} » et conserver les profils ?', { name }))) return
     if (
       op === 'link' &&
       rigs.some((x) => x.model === model) &&
-      !confirm('Remplacer le rappel actuel de ' + model + ' ?')
+      !confirm(t('Remplacer le rappel actuel de {model} ?', { model }))
     )
       return
     let created
     wait(true)
     try {
       if (op === 'copy' || op === 'import') {
-        if (rigs.some((x) => x.name === key)) return notice('Choisis un nouveau nom pour la copie.')
+        if (rigs.some((x) => x.name === key)) return notice(t('Choisis un nouveau nom pour la copie.'))
         created = lib.current.makeCopy(key, op === 'import' ? file : selected, op === 'import')
       }
       const views = op === 'store' ? lib.current.captureViews() : created?.views
@@ -103,7 +105,7 @@ export function RigControls({ model, draft, notice, reload, screens, onToggle })
       reload()
     } catch {
       created?.rollback()
-      notice('Opération impossible. Vérifie le stockage et les profils.')
+      notice(t('Opération impossible. Vérifie le stockage et les profils.'))
     } finally {
       wait(false)
     }
@@ -119,7 +121,7 @@ export function RigControls({ model, draft, notice, reload, screens, onToggle })
       link.click()
       setTimeout(() => URL.revokeObjectURL(link.href), 30000)
     } catch {
-      notice('Export impossible. Vérifie la taille et la présence des huit profils.')
+      notice(t('Export impossible. Vérifie la taille et la présence des huit profils.'))
     }
   }
   async function read(event) {
@@ -131,9 +133,9 @@ export function RigControls({ model, draft, notice, reload, screens, onToggle })
     try {
       if (chosen.size > 8 * 1024 * 1024) throw Error()
       preview(lib.current.unpack(await chosen.text()))
-      titleTo('Configuration importée')
+      titleTo(t('Configuration importée'))
     } catch {
-      notice('Fichier de configuration invalide ou trop volumineux.')
+      notice(t('Fichier de configuration invalide ou trop volumineux.'))
     }
   }
   return (
@@ -142,21 +144,20 @@ export function RigControls({ model, draft, notice, reload, screens, onToggle })
       className="rigControls"
       onToggle={(event) => onToggle(event.currentTarget.open)}
     >
-      <summary>Mes vaisseaux</summary>
+      <summary>{t('Mes vaisseaux')}</summary>
       <div className="rigLibrary">
         <section>
-          <b>Configurations par vaisseau</b>
+          <b>{t('Configurations par vaisseau')}</b>
           <p>
-            {model ? 'En vol · ' + model + '.' : 'Connecte le jeu pour associer un vaisseau.'} Les huit
-            postes, les fenêtres et les écrans réseau nommés sont regroupés ici.
+            {model ? t('En vol · {model}.', { model }) : t('Connecte le jeu pour associer un vaisseau.')} {t('Les huit postes, les fenêtres et les écrans réseau nommés sont regroupés ici.')}
           </p>
-          {draft && <p>Enregistre ou annule la modification en cours pour gérer les configurations.</p>}
+          {draft && <p>{t('Enregistre ou annule la modification en cours pour gérer les configurations.')}</p>}
           <select
-            aria-label="Configurations enregistrées"
+            aria-label={t('Configurations enregistrées')}
             value={name}
             onChange={(e) => choose(e.target.value)}
           >
-            {!rigs.length && <option value="">Aucune configuration</option>}
+            {!rigs.length && <option value="">{t('Aucune configuration')}</option>}
             {rigs.map((r) => (
               <option key={r.name} value={r.name}>
                 {r.name}
@@ -169,15 +170,15 @@ export function RigControls({ model, draft, notice, reload, screens, onToggle })
             disabled={!selected || unavailable || !!incomplete}
             onClick={() => run('restore')}
           >
-            Rappeler
+            {t('Rappeler')}
           </button>
           {selected && (
             <>
               <p>
                 {selected.legacy
-                  ? 'Ancienne configuration du Studio'
-                  : selected.local + ' fenêtres · ' + selected.remote + ' écrans réseau'}
-                {selected.model ? ' · Automatique pour ' + selected.model : ''}
+                  ? t('Ancienne configuration du Studio')
+                  : t('{local} fenêtres · {remote} écrans réseau', { local: selected.local, remote: selected.remote })}
+                {selected.model ? ' · ' + t('Automatique pour {model}', { model: selected.model }) : ''}
               </p>
               {!selected.legacy && (
                 <>
@@ -187,44 +188,43 @@ export function RigControls({ model, draft, notice, reload, screens, onToggle })
                     onClick={() => run(selected.model ? 'unlink' : 'link')}
                   >
                     {selected.model
-                      ? 'Dissocier le vaisseau'
+                      ? t('Dissocier le vaisseau')
                       : model
-                        ? 'Associer à ' + model
-                        : 'Associer en jeu'}
+                        ? t('Associer à {model}', { model })
+                        : t('Associer en jeu')}
                   </button>
                   <button data-sc-scene="remove" disabled={unavailable} onClick={() => run('remove')}>
-                    Retirer
+                    {t('Retirer')}
                   </button>
                 </>
               )}
             </>
           )}
           {selected && !selected.views && (
-            <p>Ancienne disposition. Rappelle-la et mémorise-la à nouveau pour inclure les huit profils.</p>
+            <p>{t('Ancienne disposition. Rappelle-la et mémorise-la à nouveau pour inclure les huit profils.')}</p>
           )}
-          <b>{selected?.views ? 'Postes mémorisés' : 'Postes actuels'}</b>
+          <b>{selected?.views ? t('Postes mémorisés') : t('Postes actuels')}</b>
           <div className="rigPosts">
             {posts.map((post) => (
               <div key={post.slot} data-missing={post.missing}>
                 <span>0{post.slot}</span>
-                <strong>{post.name || 'Profil absent'}</strong>
-                <small>{post.missing ? 'À vérifier' : post.page}</small>
+                <strong>{post.name || t('Profil absent')}</strong>
+                <small>{post.missing ? t('À vérifier') : post.page}</small>
               </div>
             ))}
           </div>
           {!!incomplete && (
-            <p>Un profil ou une page manque. Vérifie les postes puis mémorise la nouvelle disposition.</p>
+            <p>{t('Un profil ou une page manque. Vérifie les postes puis mémorise la nouvelle disposition.')}</p>
           )}
           <p>
-            « Rappeler » ouvre la configuration. Associe-la au vaisseau en jeu pour retrouver tes écrans à
-            chaque changement de modèle.
+            {t('« Rappeler » ouvre la configuration. Associe-la au vaisseau en jeu pour retrouver tes écrans à chaque changement de modèle.')}
           </p>
         </section>
         <section>
-          <b>{file ? 'Importer une copie' : 'Créer ou actualiser'}</b>
+          <b>{file ? t('Importer une copie') : t('Créer ou actualiser')}</b>
           <input
-            aria-label="Nom de la configuration"
-            placeholder="Nom de la configuration"
+            aria-label={t('Nom de la configuration')}
+            placeholder={t('Nom de la configuration')}
             maxLength={40}
             value={title}
             onChange={(e) => titleTo(e.target.value)}
@@ -236,14 +236,12 @@ export function RigControls({ model, draft, notice, reload, screens, onToggle })
                 disabled={unavailable || !title.trim()}
                 onClick={() => run('import')}
               >
-                Importer
+                {t('Importer')}
               </button>
               <p>
-                8 nouveaux profils · {file.placement.windows.length} fenêtres ·{' '}
-                {file.placement.clients.length} navigateurs. Vérifie l’ordre des écrans avant de rappeler
-                cette copie. Les actions sont exclues.
+                {t('8 nouveaux profils · {windows} fenêtres · {clients} navigateurs. Vérifie l’ordre des écrans avant de rappeler cette copie. Les actions sont exclues.', { windows: file.placement.windows.length, clients: file.placement.clients.length })}
               </p>
-              <button onClick={() => preview(null)}>Abandonner</button>
+              <button onClick={() => preview(null)}>{t('Abandonner')}</button>
             </>
           ) : (
             <>
@@ -252,24 +250,23 @@ export function RigControls({ model, draft, notice, reload, screens, onToggle })
                 disabled={unavailable || !title.trim()}
                 onClick={() => run('store')}
               >
-                Mémoriser
+                {t('Mémoriser')}
               </button>
               <button
                 data-sc-scene="copy"
                 disabled={unavailable || !selected?.views || selected.legacy || !title.trim()}
                 onClick={() => run('copy')}
               >
-                Dupliquer les 8 profils
+                {t('Dupliquer les 8 profils')}
               </button>
               <button disabled={unavailable || !selected?.views || selected.legacy} onClick={exportFile}>
-                Exporter
+                {t('Exporter')}
               </button>
               <p>
-                Copie indépendante sous un nouveau nom. Le fichier contient les dispositions et les libellés,
-                sans actions ni autorisations.
+                {t('Copie indépendante sous un nouveau nom. Le fichier contient les dispositions et les libellés, sans actions ni autorisations.')}
               </p>
               <label>
-                Importer un fichier
+                {t('Importer un fichier')}
                 <input type="file" accept=".json,application/json" onChange={read} />
               </label>
             </>
