@@ -231,6 +231,28 @@ let service
     await app.evaluate(({ session }) => session.defaultSession.webRequest.onBeforeRequest(null))
     console.log('Chat · image web affichée seulement après un clic')
 
+    // Seuls les liens web quittent l’application.
+    await app.evaluate(({ shell }) => {
+      globalThis.opened = []
+      globalThis.realOpen = shell.openExternal
+      shell.openExternal = async (url) => void globalThis.opened.push(url)
+      globalThis.holdAnswer = true
+    })
+    await chat.fill('Donne des liens')
+    await chat.press('Enter')
+    said.push('Donne des liens')
+    await sentTo(said.length)
+    await app.evaluate(() => {
+      globalThis.holdAnswer = false
+      globalThis.answer('[partage](//liens.test/a.txt) [courriel](mailto:a@liens.test) [site](https://liens.test/) fin des liens')
+    })
+    await p.getByText('fin des liens').waitFor()
+    for (const name of ['partage', 'courriel', 'site']) await p.getByRole('link', { name, exact: true }).click()
+    await p.waitForTimeout(300)
+    assert.deepEqual(await app.evaluate(() => globalThis.opened), ['https://liens.test/'])
+    await app.evaluate(({ shell }) => void (shell.openExternal = globalThis.realOpen))
+    console.log('Chat · seuls les liens web s’ouvrent')
+
     const micToggle = (edge) =>
       app.evaluate(({ BrowserWindow }, edge) => BrowserWindow.getAllWindows()[0].webContents.send('stt:toggle', edge), edge)
     const say = async (text, [start, stop]) => {

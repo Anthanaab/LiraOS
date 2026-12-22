@@ -104,9 +104,9 @@ function createWindow() {
 
   mainWindow.on('ready-to-show', () => mainWindow.show())
 
-  // Les liens externes s'ouvrent dans le navigateur, pas dans l'app.
+  // Les liens web s'ouvrent dans le navigateur, pas dans l'app. Les autres sont ignorés.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url)
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url)
     return { action: 'deny' }
   })
 
