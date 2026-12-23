@@ -4,9 +4,11 @@
 
 LiraOS est un assistant personnel gratuit. Les services externes facultatifs (modèle de conversation, transcription, images, musique) ont leurs propres tarifs et leurs propres règles de conservation.
 
-## Le cockpit est devenu Lira Deck
+## Star Citizen
 
-Le cockpit Star Citizen est maintenant dans [Lira Deck](https://github.com/Anthanaab/LiraDeck), une application gratuite à part. LiraOS ne lit plus la télémétrie du jeu et ne lui envoie aucune commande. Les fichiers de l’ancien cockpit restent dans le dossier de données de LiraOS : `lira-screens.json`, `lira-flight-log.json` et `sc-telemetry.bin` (phrase de télémétrie chiffrée par Windows, si tu l’avais mémorisée). Tu peux les supprimer, LiraOS fermé.
+LiraOS ne lit pas la télémétrie du jeu et ne lui envoie aucune commande.
+
+Si tu as utilisé LiraOS 0.1.67 ou une version antérieure, des fichiers devenus inutiles peuvent rester dans son dossier de données : `lira-screens.json`, `lira-flight-log.json` et `sc-telemetry.bin` (phrase de télémétrie chiffrée par Windows, si tu l’avais mémorisée). Tu peux les supprimer, LiraOS fermé.
 
 ## Voix et micro
 

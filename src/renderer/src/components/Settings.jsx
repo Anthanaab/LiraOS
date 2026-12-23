@@ -936,7 +936,7 @@ export default function Settings({ settings, onSave, initial='model' }) {
           </a>
         </p>
         <p className="text-xs text-lira-muted">
-          {t('Tu joues à Star Citizen ? Le cockpit est devenu une application gratuite à part :')}{' '}
+          {t('Tu joues à Star Citizen ? Affiche la télémétrie de ton vaisseau avec une autre application gratuite :')}{' '}
           <a
             href="https://github.com/Anthanaab/LiraDeck/releases/latest"
             target="_blank"

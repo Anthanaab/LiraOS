@@ -13,7 +13,7 @@ import { createContext, useContext, useMemo } from 'react'
 
 // Dictionnaire EN : { "texte français": "english text" }. Clés en français.
 export const EN = {
-  'Tu joues à Star Citizen ? Le cockpit est devenu une application gratuite à part :': 'Playing Star Citizen? The cockpit is now a separate free app:',
+  'Tu joues à Star Citizen ? Affiche la télémétrie de ton vaisseau avec une autre application gratuite :': 'Playing Star Citizen? Show your ship’s telemetry with another free app:',
   'Associe un mot-clé à une application, une adresse web, un outil ou un message.': 'Link a keyword to an app, a web address, a tool or a message.',
   'Le chat et les répliques du personnage sont lus sur ce PC, sans Edge TTS. Le micro et le modèle de chat gardent leurs propres réglages.': 'Chat and character lines are read on this PC, without Edge TTS. The microphone and the chat model keep their own settings.',
   'Ce choix s’applique au chat et aux essais. Chaque prise audio est envoyée au service choisi.': 'This applies to chat and tests. Each recording is sent to the chosen service.',

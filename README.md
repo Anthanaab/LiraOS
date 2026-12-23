@@ -52,8 +52,6 @@ Tu peux aussi importer une carte de personnage SillyTavern.
 2. Au premier lancement, choisis un fournisseur d’IA, saisis sa clé si nécessaire, puis sélectionne un modèle.
 3. Pour dicter, choisis un service de transcription dans **Réglages → Micro**. Sans service choisi, le micro reste inactif.
 
-Le cockpit Star Citizen de LiraOS est devenu [Lira Deck](https://github.com/Anthanaab/LiraDeck/releases/latest), une application à part.
-
 ## Prix et données
 
 - LiraOS est gratuit. Les services en ligne que tu choisis peuvent être payants.
