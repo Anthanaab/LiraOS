@@ -7,6 +7,7 @@ export default function StarFleet({ draft, set, save }) {
   const t = useT()
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
+  const [write, setWrite] = useState(true)
   const [status, setStatus] = useState(null)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -29,7 +30,7 @@ export default function StarFleet({ draft, set, save }) {
     event.preventDefault()
     return run(async () => {
       await save()
-      const res = await window.api.starFleet.login({ url: draft.starFleet.url, identifier, password })
+      const res = await window.api.starFleet.login({ url: draft.starFleet.url, identifier, password, write })
       setPassword('')
       if (!res.ok) return setError(res.error)
       set('starFleet.enabled', true)
@@ -77,6 +78,11 @@ export default function StarFleet({ draft, set, save }) {
                 : t('Ton hangar : {mine} vaisseau(x). Flotte de la corporation : {corp}.', { mine: status.mine, corp: status.corp })}
             </p>
           )}
+          <p className="text-xs text-lira-muted">
+            {status.write
+              ? t('Ajouts autorisés : un vaisseau dans ton hangar ou une route. LiraOS te demande toujours de confirmer.')
+              : t('Lecture seule. Pour ajouter des vaisseaux ou des routes, déconnecte-toi puis reconnecte-toi en l’autorisant.')}
+          </p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => run(check)} disabled={busy} className="persona-btn">
               {t('▶ Tester la connexion')}
@@ -116,9 +122,20 @@ export default function StarFleet({ draft, set, save }) {
               className="input"
             />
             <p className="mt-1 text-xs text-lira-muted">
-              {t('Le mot de passe sert une seule fois et n’est pas enregistré. LiraOS demande un accès en lecture seule.')}
+              {t('Le mot de passe sert une seule fois et n’est pas enregistré.')}
             </p>
           </Field>
+          <label className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              checked={write}
+              onChange={(e) => setWrite(e.target.checked)}
+              className="h-4 w-4 accent-lira-accent"
+            />
+            <span className="text-sm text-lira-text">
+              {t('Autoriser l’ajout de vaisseaux et de routes (LiraOS te montre chaque ajout avant de l’envoyer)')}
+            </span>
+          </label>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="submit"

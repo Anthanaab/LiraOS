@@ -374,7 +374,7 @@ ipcMain.handle('starfleet:login', async (_e, credentials) => {
     return { ok: false, error: err.message || String(err) }
   }
 })
-ipcMain.handle('starfleet:status', () => starFleet.status())
+ipcMain.handle('starfleet:status', async () => ({ ...(await starFleet.status()), write: getSettings().starFleet.write }))
 ipcMain.handle('starfleet:logout', () => starFleet.logout())
 
 // --- Spotify (OAuth PKCE) ---

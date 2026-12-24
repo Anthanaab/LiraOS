@@ -156,11 +156,12 @@ const DEFAULT_SETTINGS = {
     enabled: false,
     apiKey: ''
   },
-  // Star Fleet : flotte et commerce de la corporation, en consultation seule.
+  // Star Fleet : flotte et commerce de la corporation. Les ajouts sont facultatifs.
   starFleet: {
     enabled: false,
     url: '', // adresse de l'API, saisie par l'utilisateur
     server: '', // adresse à laquelle appartient la session ci-dessous
+    write: false, // ajouts autorisés à la connexion (chacun reste à confirmer)
     account: '', // pseudo et corporation, pour l'affichage
     accessToken: '', // chiffré au repos
     refreshToken: '' // chiffré au repos, change à chaque renouvellement

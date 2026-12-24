@@ -55,6 +55,13 @@ const allowed = new Set([
   'Aucune voix locale compatible.',
   'exécutée avec succès', 'ÉCHEC —', 'erreur inconnue', // consigne envoyée à l’IA
   'Systèmes en ligne.', // premier message enregistré dans le personnage
+  // réponses données à l’IA
+  "L'utilisateur a refusé. Rien n'a été envoyé. Ne réessaie pas sans qu'il le demande.",
+  "Demande à l'utilisateur si le vaisseau est acheté en argent réel, en jeu ou prêté.",
+  'Plusieurs modèles correspondent. Demande lequel.', 'Quantité entre 1 et 99.',
+  'Il faut un départ, une arrivée et une marchandise.',
+  'Pas de réponse de Star Fleet. L’ajout est peut-être passé : vérifie avant de réessayer.',
+  'Connexion en lecture seule. Reconnecte-toi en autorisant les ajouts.',
   'Masqué', // pseudo d’un membre anonyme, donné à l’IA
   'Ingénieur', 'Français', 'Português', 'gsk_…',
   'https://…/api/v1',

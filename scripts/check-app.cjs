@@ -309,7 +309,9 @@ let service, fleet
         ? { access_token: 'jeton-acces', refresh_token: 'jeton-suite', user: { username: 'Pilote' }, corporation: { name: 'Corpo test' } }
         : req.url.startsWith('/api/me.php')
           ? { user: { username: 'Pilote' }, corporation: { name: 'Corpo test' }, summary: { my_fleet: { total_ships: 2 }, corp_fleet: { total_ships: 9 } } }
-          : { effective_scope: 'corp', ships: [{ name: 'Hercules', owners: [{ username: 'Pilote' }] }] }
+          : req.url.startsWith('/api/ships.php')
+            ? { items: [{ id: 5, name: 'Cutlass Black' }] }
+            : { effective_scope: 'corp', ships: [{ name: 'Hercules', owners: [{ username: 'Pilote' }] }] }
       res.writeHead(200, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify({ ok: true, ...reply }))
     })
@@ -334,11 +336,28 @@ let service, fleet
     assert(enabled)
     if (process.env.LIRA_SHOTS) await p.screenshot({ path: path.join(process.env.LIRA_SHOTS, 'star-fleet.png') })
     const login = JSON.parse(fleetCalls.find(([, url]) => url.includes('action=login'))[3])
-    assert.equal(login.scopes, 'read')
+    assert.equal(login.scopes, 'read,write')
     const read = await p.evaluate(() => window.api.tools.run('starfleet_fleet', { query: 'Hercules' }))
     assert(read.result?.ships, JSON.stringify(read))
     assert.equal(read.result.ships[0].owners[0].username, 'Pilote')
     assert.equal(fleetCalls.at(-1)[2], 'Bearer jeton-acces')
+    // Un ajout part seulement après « Envoyer », jamais après « Annuler ».
+    await app.evaluate(({ dialog }) => {
+      globalThis.asked = []
+      dialog.showMessageBox = async (_window, options) => {
+        globalThis.asked.push(options)
+        return { response: globalThis.asked.length - 1 }
+      }
+    })
+    const add = () => p.evaluate(() => window.api.tools.run('starfleet_add_ship', { ship: 'cutlass black', acquired: 'ingame' }))
+    const added = () => fleetCalls.filter(([, url]) => url.includes('action=add'))
+    assert((await add()).result.cancelled)
+    assert.equal(added().length, 0)
+    assert((await add()).result.ok)
+    assert.equal(added().length, 1)
+    assert.equal(JSON.parse(added()[0][3]).ship_id, 5)
+    const [asked] = await app.evaluate(() => globalThis.asked)
+    assert(asked.detail.includes('Cutlass Black') && asked.defaultId === 0 && asked.cancelId === 0)
     const disk = fs.readFileSync(path.join(temp, 'data', 'settings.json'), 'utf8')
     assert(!disk.includes('mot-de-passe-test'))
     if (process.platform === 'win32') assert(!disk.includes('jeton-acces') && !disk.includes('jeton-suite'))
@@ -346,7 +365,7 @@ let service, fleet
     await p.getByLabel('Mot de passe').waitFor()
     assert.equal((await p.evaluate(() => window.api.settings.get())).starFleet.accessToken, '')
     assert((await p.evaluate(() => window.api.tools.run('starfleet_fleet', {}))).result.error)
-    console.log('Star Fleet · connexion en lecture seule, flotte lue, mot de passe non enregistré, déconnexion')
+    console.log('Star Fleet · connexion, flotte lue, ajout envoyé seulement après confirmation, mot de passe non enregistré, déconnexion')
 
     await click('Réglages')
     await click('Sauvegarde et version')

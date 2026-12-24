@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { confirmText } from '../src/main/starfleet-confirm.js'
 import { createStarFleet, serverBase, slim } from '../src/main/starfleet-client.js'
 
 // Serveur simulé : `reply(url, request)` renvoie [statut, corps].
-function setup(t, session, reply) {
+function setup(t, session, reply, confirm = async () => assert.fail('confirmation inattendue')) {
   const state = { server: 'https://flotte.test/v1', accessToken: 'a1', refreshToken: 'r1', ...session }
   const calls = []
   t.mock.method(globalThis, 'fetch', async (address, request) => {
@@ -12,7 +13,7 @@ function setup(t, session, reply) {
     const [status, body] = await reply(url, request)
     return Response.json({ ok: status < 400, ...body }, { status })
   })
-  const client = createStarFleet({ load: () => ({ ...state }), save: (next) => Object.assign(state, next) })
+  const client = createStarFleet({ load: () => ({ ...state }), save: (next) => Object.assign(state, next), confirm })
   return { state, calls, client }
 }
 
@@ -23,7 +24,7 @@ test('Star Fleet · l’adresse doit être en HTTPS et perd sa fin inutile', () 
   assert.throws(() => serverBase('flotte'), /invalide/)
 })
 
-test('Star Fleet · la connexion demande la lecture seule et n’enregistre pas le mot de passe', async (t) => {
+test('Star Fleet · la connexion demande la lecture seule par défaut et n’enregistre pas le mot de passe', async (t) => {
   const { state, calls, client } = setup(t, { accessToken: '' }, () => [
     200, { access_token: 'a2', refresh_token: 'r2', user: { username: 'Pilote' }, corporation: null }
   ])
@@ -115,4 +116,55 @@ test('Star Fleet · les prix cherchent la commodité par son nom', async (t) => 
   assert.equal(calls[1].url.searchParams.get('commodity_id'), '7')
   assert.equal(calls[1].url.searchParams.get('scu'), '696')
   assert.equal(result.buy.length, 5)
+})
+
+const isWrite = ({ url }) => ['add', 'save_route'].includes(url.searchParams.get('action'))
+
+test('Star Fleet · un ajout refusé ou interdit n’envoie rien', async (t) => {
+  const reply = () => [200, { items: [{ id: 4, name: 'Cutlass Black' }] }]
+  const { state, client, calls } = setup(t, { write: true }, reply, async () => false)
+  assert((await client.addShip({ ship: 'Cutlass Black', acquired: 'real' })).cancelled)
+  assert((await client.saveRoute({ origin: 'A', destination: 'B', commodity: 'C' })).cancelled)
+  state.write = false
+  await assert.rejects(client.addShip({ ship: 'Cutlass Black', acquired: 'real' }), /lecture seule/)
+  await assert.rejects(client.saveRoute({ origin: 'A', destination: 'B', commodity: 'C' }), /lecture seule/)
+  assert.equal(calls.filter(isWrite).length, 0)
+})
+
+test('Star Fleet · un modèle ambigu ou une quantité fausse ne va pas jusqu’à la confirmation', async (t) => {
+  const { client } = setup(t, { write: true }, () => [200, { items: [{ id: 1, name: 'Cutlass Black' }, { id: 2, name: 'Cutlass Red' }] }])
+  assert.deepEqual((await client.addShip({ ship: 'Cutlass', acquired: 'real' })).models, ['Cutlass Black', 'Cutlass Red'])
+  assert((await client.addShip({ ship: 'Cutlass Red', acquired: 'real', quantity: 500 })).error)
+  assert((await client.addShip({ ship: 'Cutlass Red' })).error)
+})
+
+test('Star Fleet · ce qui est confirmé est exactement ce qui part, une seule fois', async (t) => {
+  let shown
+  const { client, calls } = setup(
+    t, { write: true },
+    (url) => (url.searchParams.get('action') === 'save_route' ? [201, { visibility: 'corpo' }] : [200, {}]),
+    async (change) => ((shown = change), true)
+  )
+  const result = await client.saveRoute({
+    origin: 'Area18', destination: 'Lorville', commodity: 'Laranite', scu: 96, buy_price: 10, visibility: 'corpo', notes: 'a\n\nb'
+  })
+  assert(result.ok && shown.announced)
+  const sent = calls.filter(isWrite)
+  assert.equal(sent.length, 1)
+  assert.deepEqual(JSON.parse(sent[0].request.body), JSON.parse(JSON.stringify(shown.details)))
+  assert.equal(shown.details.notes, 'a b')
+  assert.match(confirmText(shown, 'fr').detail, /Visible par : toute ta corporation/)
+  assert.match(confirmText(shown, 'en').detail, /Visible to: your whole corporation/)
+})
+
+test('Star Fleet · une route est privée si le partage n’est pas demandé', async (t) => {
+  const { client, calls } = setup(t, { write: true }, () => [201, {}], async () => true)
+  await client.saveRoute({ origin: 'A', destination: 'B', commodity: 'C' })
+  assert.equal(JSON.parse(calls[0].request.body).visibility, 'private')
+})
+
+test('Star Fleet · un ajout sans réponse n’est pas rejoué', async (t) => {
+  const { client, calls } = setup(t, { write: true }, () => { throw new Error('réseau') }, async () => true)
+  await assert.rejects(client.saveRoute({ origin: 'A', destination: 'B', commodity: 'C' }), /peut-être passé/)
+  assert.equal(calls.length, 1)
 })

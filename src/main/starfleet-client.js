@@ -1,6 +1,7 @@
 // Client de l'API Star Fleet (gestion de flotte d'une corporation Star Citizen).
-// Consultation seule : la connexion demande un jeton « read », que le serveur
-// refuse pour toute modification.
+// Lecture, plus deux ajouts si l'utilisateur les autorise à la connexion : un
+// vaisseau dans son hangar et une route. Chaque ajout passe d'abord par `confirm`.
+// Rien ne modifie ni ne supprime une donnée existante d'un autre membre.
 //
 // L'adresse du serveur est saisie par l'utilisateur, jamais écrite dans l'app.
 // `load` / `save` lisent et enregistrent la session ; le mot de passe n'est
@@ -14,6 +15,7 @@ const ERRORS = {
   INVALID_CREDENTIALS: 'Identifiant ou mot de passe incorrect.',
   MISSING_CREDENTIALS: 'Saisis ton identifiant et ton mot de passe.',
   RATE_LIMITED: 'Trop de tentatives. Réessaie dans quelques minutes.',
+  INSUFFICIENT_SCOPE: 'Connexion en lecture seule. Reconnecte-toi en autorisant les ajouts.',
   NO_CORPORATION: 'Ce compte Star Fleet n’appartient à aucune corporation.',
   AUTH_REQUIRED: EXPIRED,
   TOKEN_EXPIRED: EXPIRED,
@@ -61,6 +63,12 @@ function maskMember(member) {
   return { username: 'Masqué', corp_role, total_ships, total_scu }
 }
 
+// Texte sur une seule ligne : ce qui est confirmé est exactement ce qui part.
+const line = (value, max) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
+const amount = (value) => (Number(value) > 0 ? Number(value) : undefined)
+
+const REFUSED = { cancelled: true, message: "L'utilisateur a refusé. Rien n'a été envoyé. Ne réessaie pas sans qu'il le demande." }
+
 const norm = (s) =>
   String(s || '')
     .toLowerCase()
@@ -68,7 +76,7 @@ const norm = (s) =>
     .replace(/[\u0300-\u036f]/g, '')
     .trim()
 
-export function createStarFleet({ load, save }) {
+export function createStarFleet({ load, save, confirm }) {
   let refreshing = null
 
   async function call(server, path, { params = {}, token, body } = {}) {
@@ -90,6 +98,8 @@ export function createStarFleet({ load, save }) {
         signal: AbortSignal.timeout(TIMEOUT)
       })
     } catch {
+      if (body && token && params.action !== 'logout')
+        throw new Error('Pas de réponse de Star Fleet. L’ajout est peut-être passé : vérifie avant de réessayer.')
       throw new Error('Serveur Star Fleet injoignable.')
     }
     const data = await res.json().catch(() => null)
@@ -100,7 +110,7 @@ export function createStarFleet({ load, save }) {
     throw error
   }
 
-  const forget = () => save({ accessToken: '', refreshToken: '', account: '' })
+  const forget = () => save({ accessToken: '', refreshToken: '', account: '', write: false })
 
   // Le serveur invalide l'ancienne paire à chaque renouvellement : un seul à la fois.
   function refresh() {
@@ -123,19 +133,19 @@ export function createStarFleet({ load, save }) {
     return refreshing
   }
 
-  async function get(path, params) {
+  async function get(path, params, body) {
     if (refreshing) await refreshing.catch(() => {})
     const { server, accessToken } = load()
     if (!server || !accessToken) throw new Error('Star Fleet n’est pas connecté. Connecte-toi dans Réglages → Connexions.')
     try {
-      return await call(server, path, { params, token: accessToken })
+      return await call(server, path, { params, body, token: accessToken })
     } catch (error) {
       if (error.status !== 401) throw error
       // Un autre appel a pu renouveler le jeton entre-temps.
       if (load().accessToken === accessToken) await refresh()
       const session = load()
       if (!session.accessToken) throw error
-      return call(session.server, path, { params, token: session.accessToken })
+      return call(session.server, path, { params, body, token: session.accessToken })
     }
   }
 
@@ -146,16 +156,16 @@ export function createStarFleet({ load, save }) {
   }
 
   return {
-    async login({ url, identifier, password }) {
+    async login({ url, identifier, password, write = false }) {
       const server = serverBase(url)
       if (!identifier || !password) throw new Error(ERRORS.MISSING_CREDENTIALS)
       const data = await call(server, 'auth.php', {
         params: { action: 'login' },
-        body: { identifier, password, remember: true, app_name: 'LiraOS', device_name: 'PC Windows', scopes: 'read' }
+        body: { identifier, password, remember: true, app_name: 'LiraOS', device_name: 'PC Windows', scopes: write ? 'read,write' : 'read' }
       })
       if (!data.access_token || !data.refresh_token) throw new Error('Réponse Star Fleet incomplète.')
       const account = [data.user?.username, data.corporation?.name].filter(Boolean).join(' · ')
-      save({ url, server, accessToken: data.access_token, refreshToken: data.refresh_token, account })
+      save({ url, server, accessToken: data.access_token, refreshToken: data.refresh_token, account, write: !!write })
       return { account }
     },
 
@@ -239,6 +249,42 @@ export function createStarFleet({ load, save }) {
     async savedRoutes({ scope = 'all' }) {
       const { routes } = await get('trade.php', { action: 'saved_routes', scope })
       return slim({ routes })
+    },
+
+    // --- Ajouts, toujours confirmés par l'utilisateur ---
+    async addShip({ ship, quantity = 1, acquired, custom_name, notes }) {
+      if (!load().write) throw new Error(ERRORS.INSUFFICIENT_SCOPE)
+      const count = Number(quantity)
+      if (!Number.isInteger(count) || count < 1 || count > 99) return { error: 'Quantité entre 1 et 99.' }
+      if (!['real', 'ingame', 'loaner'].includes(acquired))
+        return { error: "Demande à l'utilisateur si le vaisseau est acheté en argent réel, en jeu ou prêté." }
+      const { items = [] } = await get('ships.php', { q: ship, per_page: 10 })
+      const found = items.find((s) => norm(s.name) === norm(ship)) || (items.length === 1 && items[0])
+      if (!found)
+        return items.length
+          ? { error: 'Plusieurs modèles correspondent. Demande lequel.', models: items.map((s) => s.name) }
+          : { error: `Vaisseau « ${ship} » introuvable.` }
+      const details = {
+        name: found.name, quantity: count, acquired_via: acquired,
+        custom_name: line(custom_name, 120), notes: line(notes, 500)
+      }
+      if (!(await confirm({ kind: 'ship', details, announced: true }))) return REFUSED
+      const { name, ...body } = details
+      await get('fleet.php', { action: 'add' }, { ship_id: found.id, ...body })
+      return { ok: true, added: name, quantity: count }
+    },
+    async saveRoute({ origin, destination, commodity, buy_price, sell_price, scu, visibility, notes }) {
+      if (!load().write) throw new Error(ERRORS.INSUFFICIENT_SCOPE)
+      const details = {
+        origin: line(origin, 200), destination: line(destination, 200), commodity: line(commodity, 200),
+        buy_price: amount(buy_price), sell_price: amount(sell_price), scu: Math.floor(amount(scu) || 1) || 1,
+        visibility: visibility === 'corpo' ? 'corpo' : 'private', notes: line(notes, 500)
+      }
+      if (!details.origin || !details.destination || !details.commodity)
+        return { error: 'Il faut un départ, une arrivée et une marchandise.' }
+      if (!(await confirm({ kind: 'route', details, announced: details.visibility === 'corpo' }))) return REFUSED
+      const saved = await get('trade.php', { action: 'save_route' }, details)
+      return slim({ ok: true, visibility: saved.visibility, total_profit: saved.total_profit })
     }
   }
 }

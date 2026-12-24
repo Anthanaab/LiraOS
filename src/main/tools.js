@@ -230,8 +230,9 @@ function uexTools(settings) {
   ]
 }
 
-// ---- Outils Star Fleet (flotte de la corporation et commerce UEX), en lecture seule ----
-function starFleetTools() {
+// ---- Outils Star Fleet (flotte de la corporation et commerce UEX) ----
+// `write` : ajouts autorisés. L'app demande elle-même confirmation avant l'envoi.
+function starFleetTools(write) {
   const text = (description) => ({ type: 'string', description })
   const number = (description) => ({ type: 'number', description })
   const role = text('Catégorie : Combat, Industrie, Cargo, Exploration, Support ou Autres.')
@@ -304,6 +305,41 @@ function starFleetTools() {
       "Routes commerciales enregistrées dans Star Fleet par l'utilisateur et sa corporation.",
       { scope: { type: 'string', enum: ['all', 'private', 'corpo'], description: 'Toutes (défaut), personnelles ou de la corporation.' } },
       (args) => starFleet.savedRoutes(args)
+    ),
+    ...(write ? starFleetAdditions({ tool, text, number }) : [])
+  ]
+}
+
+function starFleetAdditions({ tool, text, number }) {
+  return [
+    tool(
+      'starfleet_add_ship',
+      "Ajoute un vaisseau au hangar Star Fleet de l'utilisateur, seulement s'il le demande. LiraOS lui affiche une fenêtre de confirmation : n'annonce l'ajout que si le résultat est ok.",
+      {
+        ship: text('Nom exact du modèle, ex. "Cutlass Black".'),
+        acquired: { type: 'string', enum: ['real', 'ingame', 'loaner'], description: "Argent réel, acheté en jeu ou prêté. Demande-le s'il ne l'a pas dit." },
+        quantity: number('Nombre, de 1 à 99 (défaut 1).'),
+        custom_name: text('Surnom du vaisseau, facultatif.'),
+        notes: text('Notes, facultatif.')
+      },
+      (args) => starFleet.addShip(args),
+      ['ship', 'acquired']
+    ),
+    tool(
+      'starfleet_save_route',
+      "Enregistre une route commerciale dans Star Fleet, seulement si l'utilisateur le demande. LiraOS lui affiche une fenêtre de confirmation : n'annonce l'enregistrement que si le résultat est ok.",
+      {
+        origin: text('Terminal de départ.'),
+        destination: text("Terminal d'arrivée."),
+        commodity: text('Marchandise.'),
+        buy_price: number("Prix d'achat par SCU, en aUEC."),
+        sell_price: number('Prix de vente par SCU, en aUEC.'),
+        scu: number('Quantité transportée, en SCU.'),
+        visibility: { type: 'string', enum: ['private', 'corpo'], description: "'private' (défaut), ou 'corpo' seulement s'il demande de la partager avec la corporation." },
+        notes: text('Notes, facultatif.')
+      },
+      (args) => starFleet.saveRoute(args),
+      ['origin', 'destination', 'commodity']
     )
   ]
 }
@@ -399,7 +435,7 @@ function imageTool(settings, onImage) {
 export function buildTools(settings, { onImage } = {}) {
   const list = []
   if (settings.uex?.enabled) list.push(...uexTools(settings))
-  if (settings.starFleet?.enabled && settings.starFleet?.accessToken) list.push(...starFleetTools())
+  if (settings.starFleet?.enabled && settings.starFleet?.accessToken) list.push(...starFleetTools(settings.starFleet.write))
   if (settings.webSearch?.enabled) list.push(webSearchTool(settings))
   // Outil proposé dès que Spotify est activé : s'il n'est pas connecté, l'outil
   // renvoie une erreur claire (« Spotify non connecté ») plutôt que rien.
