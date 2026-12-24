@@ -38,7 +38,7 @@ Le jeu de rôle est facultatif. Sans réglage, Lira reste un assistant classique
 1. Dans **Personnages → Personnalités**, écris qui elle est et comment elle te parle.
 2. Dans **Bibliothèques de lore**, décris ton univers : ton équipage, tes vaisseaux, ton organisation. Une entrée peut servir seulement quand un mot-clé apparaît dans la conversation.
 3. Dans **Réglages → Général**, présente ton propre personnage.
-4. Dans **Réglages → Connexions**, active **UEX Corp** pour interroger les prix, les vaisseaux et les routes commerciales de Star Citizen.
+4. Dans **Réglages → Connexions**, active **UEX Corp** pour interroger les prix, les vaisseaux et les routes commerciales de Star Citizen. Si ta corporation utilise **Star Fleet**, active-le à la place : il contient déjà les prix et les routes UEX, en plus de la flotte de tes membres.
 
 Tu peux aussi importer une carte de personnage SillyTavern.
 

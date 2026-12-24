@@ -23,6 +23,7 @@ import { streamChat, listModels } from './llm.js'
 import { listVoices, synthesize, cleanForSpeech } from './tts.js'
 import { buildTools } from './tools.js'
 import { verifyKey } from './uex.js'
+import { starFleet } from './starfleet.js'
 import { generateImage, listImageModels, listSdOptions, getImageLog, clearImageLog } from './images.js'
 import { transcribeCloud } from './stt-cloud.js'
 import * as spotify from './spotify.js'
@@ -363,6 +364,18 @@ ipcMain.handle('update:check', () => checkForUpdatesManual())
 
 // Vérifie la validité d'une clé API UEX.
 ipcMain.handle('uex:verify', (_e, apiKey) => verifyKey(apiKey))
+
+// --- Star Fleet ---
+// Le mot de passe sert une fois, pour obtenir le jeton. Il n'est jamais enregistré.
+ipcMain.handle('starfleet:login', async (_e, credentials) => {
+  try {
+    return { ok: true, ...(await starFleet.login(credentials || {})) }
+  } catch (err) {
+    return { ok: false, error: err.message || String(err) }
+  }
+})
+ipcMain.handle('starfleet:status', () => starFleet.status())
+ipcMain.handle('starfleet:logout', () => starFleet.logout())
 
 // --- Spotify (OAuth PKCE) ---
 // Lance la connexion : ouvre le navigateur, attend le retour OAuth, stocke les

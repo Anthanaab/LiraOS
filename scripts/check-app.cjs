@@ -5,7 +5,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const temp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'lira-app-'))
-let service
+let service, fleet
 ;(async () => {
   fs.mkdirSync(path.join(temp, 'data'))
   fs.writeFileSync(
@@ -299,6 +299,55 @@ let service
     }
     console.log('Micro · essai des réglages avec barre de niveau, touche active depuis une autre page')
 
+    // Star Fleet : connexion à un serveur simulé, lecture de la flotte, jeton chiffré, déconnexion.
+    const fleetCalls = []
+    fleet = require('node:http').createServer(async (req, res) => {
+      const chunks = []
+      for await (const chunk of req) chunks.push(chunk)
+      fleetCalls.push([req.method, req.url, req.headers.authorization, Buffer.concat(chunks).toString()])
+      const reply = req.url.includes('action=login')
+        ? { access_token: 'jeton-acces', refresh_token: 'jeton-suite', user: { username: 'Pilote' }, corporation: { name: 'Corpo test' } }
+        : req.url.startsWith('/api/me.php')
+          ? { user: { username: 'Pilote' }, corporation: { name: 'Corpo test' }, summary: { my_fleet: { total_ships: 2 }, corp_fleet: { total_ships: 9 } } }
+          : { effective_scope: 'corp', ships: [{ name: 'Hercules', owners: [{ username: 'Pilote' }] }] }
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ ok: true, ...reply }))
+    })
+    await new Promise((ok) => fleet.listen(0, '127.0.0.1', ok))
+    await click('Réglages')
+    await p.getByRole('button', { name: 'Connexions', exact: true }).click()
+    await p.getByRole('button', { name: /Star Fleet \(Star Citizen\)/ }).click()
+    await p.getByText(/pas besoin d’activer l’outil UEX Corp en plus/).waitFor()
+    if (process.env.LIRA_SHOTS) await p.screenshot({ path: path.join(process.env.LIRA_SHOTS, 'star-fleet-connexion.png') })
+    await p.getByPlaceholder('https://…/api/v1').fill('http://127.0.0.1:' + fleet.address().port + '/api/')
+    await p.getByLabel('Pseudo, e-mail ou handle RSI').fill('Pilote')
+    await p.getByLabel('Mot de passe').fill('mot-de-passe-test')
+    await click('Se connecter')
+    await p.getByText('✓ Connecté : Pilote · Corpo test').waitFor()
+    await p.getByText('Ton hangar : 2 vaisseau(x). Flotte de la corporation : 9.').waitFor()
+    // L’activation suit la connexion, avec l’enregistrement automatique des réglages.
+    let enabled = false
+    for (let i = 0; i < 60 && !enabled; i++) {
+      enabled = (await p.evaluate(() => window.api.settings.get())).starFleet.enabled
+      if (!enabled) await p.waitForTimeout(100)
+    }
+    assert(enabled)
+    if (process.env.LIRA_SHOTS) await p.screenshot({ path: path.join(process.env.LIRA_SHOTS, 'star-fleet.png') })
+    const login = JSON.parse(fleetCalls.find(([, url]) => url.includes('action=login'))[3])
+    assert.equal(login.scopes, 'read')
+    const read = await p.evaluate(() => window.api.tools.run('starfleet_fleet', { query: 'Hercules' }))
+    assert(read.result?.ships, JSON.stringify(read))
+    assert.equal(read.result.ships[0].owners[0].username, 'Pilote')
+    assert.equal(fleetCalls.at(-1)[2], 'Bearer jeton-acces')
+    const disk = fs.readFileSync(path.join(temp, 'data', 'settings.json'), 'utf8')
+    assert(!disk.includes('mot-de-passe-test'))
+    if (process.platform === 'win32') assert(!disk.includes('jeton-acces') && !disk.includes('jeton-suite'))
+    await click('Déconnecter')
+    await p.getByLabel('Mot de passe').waitFor()
+    assert.equal((await p.evaluate(() => window.api.settings.get())).starFleet.accessToken, '')
+    assert((await p.evaluate(() => window.api.tools.run('starfleet_fleet', {}))).result.error)
+    console.log('Star Fleet · connexion en lecture seule, flotte lue, mot de passe non enregistré, déconnexion')
+
     await click('Réglages')
     await click('Sauvegarde et version')
     const link = p.getByRole('link', { name: 'Lira Deck', exact: true })
@@ -309,6 +358,7 @@ let service
   } finally {
     await app.close()
     service?.close()
+    fleet?.close()
     fs.rmSync(temp, { recursive: true, force: true })
   }
 })().catch((error) => {

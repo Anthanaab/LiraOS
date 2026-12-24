@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useDraft, ScreenShell, SaveBar, Section, Collapsible, Field } from './settingsUI.jsx'
 import { useT } from '../lib/i18n.js'
+import StarFleet from './StarFleet.jsx'
 
 // Listes par défaut (si on ne charge pas depuis le backend SD en direct).
 const DEFAULT_SAMPLERS = [
@@ -461,6 +462,8 @@ export default function Tools({ settings, onSave, embedded }) {
         </p>
       </Collapsible>
 
+      <StarFleet draft={draft} set={set} save={save} />
+
       {/* UEX Corp */}
       <Collapsible
         title={t('UEX Corp (Star Citizen)')}
@@ -476,6 +479,12 @@ export default function Tools({ settings, onSave, embedded }) {
           />
           <span className="text-sm text-lira-text">{t('Activer les outils UEX Corp')}</span>
         </label>
+
+        {draft.starFleet?.enabled && (
+          <p className="text-xs text-lira-accent">
+            {t('Star Fleet est activé : il a déjà les prix et les routes UEX. Garde cet outil seulement pour l’équipage, les dimensions et la plateforme d’atterrissage des vaisseaux.')}
+          </p>
+        )}
 
         <Field label={t("Token d'application UEX (optionnel)")}>
           <input

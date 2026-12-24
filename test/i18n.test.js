@@ -55,7 +55,9 @@ const allowed = new Set([
   'Aucune voix locale compatible.',
   'exécutée avec succès', 'ÉCHEC —', 'erreur inconnue', // consigne envoyée à l’IA
   'Systèmes en ligne.', // premier message enregistré dans le personnage
+  'Masqué', // pseudo d’un membre anonyme, donné à l’IA
   'Ingénieur', 'Français', 'Português', 'gsk_…',
+  'https://…/api/v1',
   '{"action":"search_play","query":"musique épique"}', 'C:\\Program Files\\…\\jeu.exe'
 ])
 
@@ -64,6 +66,7 @@ test('Aucun texte français des écrans principaux n’échappe à la traduction
   const files = [
     ...screens.map((name) => 'renderer/src/' + name + '.jsx'),
     'renderer/src/lib/dictation.js', 'renderer/src/lib/speech.js',
+    'renderer/src/components/StarFleet.jsx', 'main/starfleet-client.js',
     'main/stt-cloud.js', 'main/tts.js'
   ]
   const missing = []

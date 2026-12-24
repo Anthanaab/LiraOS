@@ -317,7 +317,6 @@ export const EN = {
   '(« Create app »), puis ajoute exactement cette': '("Create app"), then add exactly this',
   'Copie ensuite le': 'Then copy the',
   'ci-dessus. (Pas besoin du « Client secret ».)': 'above. (No need for the "Client secret".)',
-  '✓ Connecté': '✓ Connected',
   '— compte {p} (contrôle limité, Premium requis)': '— {p} account (limited control, Premium required)',
   Déconnecter: 'Disconnect',
   'Connexion… (vérifie ton navigateur)': 'Connecting… (check your browser)',
@@ -363,6 +362,42 @@ export const EN = {
   '✓ Connecté — {n} entité(s)': '✓ Connected — {n} entity(ies)',
   "toute seule. Elle peut allumer/éteindre des appareils, régler des lampes, activer des scènes (« mode cinéma »), et piloter tout ce que ton Home Assistant expose. Elle liste tes appareils elle-même si besoin.":
     'tool on its own. It can turn devices on/off, adjust lights, activate scenes ("movie mode"), and control anything your Home Assistant exposes. It lists your devices itself if needed.',
+  // Star Fleet
+  'La flotte de ta corporation Star Citizen, avec les prix et routes UEX.':
+    "Your Star Citizen corporation's fleet, with UEX prices and trade routes.",
+  'Activer les outils Star Fleet': 'Enable Star Fleet tools',
+  'UEX est déjà intégré à Star Fleet : pas besoin d’activer l’outil UEX Corp en plus. Il reste utile seulement pour l’équipage, les dimensions et la plateforme d’atterrissage des vaisseaux.':
+    'UEX is already built into Star Fleet: no need to enable the UEX Corp tool as well. It is only still useful for ship crew, dimensions and landing pad size.',
+  'Star Fleet est activé : il a déjà les prix et les routes UEX. Garde cet outil seulement pour l’équipage, les dimensions et la plateforme d’atterrissage des vaisseaux.':
+    'Star Fleet is enabled: it already has UEX prices and routes. Keep this tool only for ship crew, dimensions and landing pad size.',
+  'Adresse de l’API Star Fleet': 'Star Fleet API address',
+  'Demande-la à la personne qui gère Star Fleet dans ta corporation.': 'Ask whoever runs Star Fleet in your corporation for it.',
+  'Pseudo, e-mail ou handle RSI': 'Username, email or RSI handle',
+  'Mot de passe': 'Password',
+  'Se connecter': 'Sign in',
+  'Le mot de passe sert une seule fois et n’est pas enregistré. LiraOS demande un accès en lecture seule.':
+    'The password is used once and is not saved. LiraOS requests read-only access.',
+  '✓ Connecté': '✓ Connected',
+  '✓ Connecté : {name}': '✓ Connected: {name}',
+  'Ton hangar : {mine} vaisseau(x). Flotte de la corporation : {corp}.': 'Your hangar: {mine} ship(s). Corporation fleet: {corp}.',
+  'Ton hangar : {mine} vaisseau(x).': 'Your hangar: {mine} ship(s).',
+  'Déconnecté de ce PC, mais Star Fleet n’a pas confirmé. Vérifie les appareils connectés dans ton compte Star Fleet.':
+    'Signed out on this PC, but Star Fleet did not confirm. Check the connected devices in your Star Fleet account.',
+  'Connecte-toi pour que l’IA puisse utiliser Star Fleet.': 'Sign in so the AI can use Star Fleet.',
+  'Les données lues (vaisseaux, pseudos des membres, routes) sont envoyées à l’IA choisie dans LiraOS. Avec Ollama sur ton PC, elles ne partent pas chez un service d’IA en ligne.':
+    'The data read (ships, member names, routes) is sent to the AI chosen in LiraOS. With Ollama on your PC, it does not go to an online AI service.',
+  'Session Star Fleet expirée. Reconnecte-toi dans Réglages → Connexions.':
+    'Star Fleet session expired. Sign in again in Settings → Connections.',
+  'Identifiant ou mot de passe incorrect.': 'Incorrect username or password.',
+  'Saisis ton identifiant et ton mot de passe.': 'Enter your username and password.',
+  'Trop de tentatives. Réessaie dans quelques minutes.': 'Too many attempts. Try again in a few minutes.',
+  'Ce compte Star Fleet n’appartient à aucune corporation.': 'This Star Fleet account does not belong to any corporation.',
+  'Adresse Star Fleet invalide.': 'Invalid Star Fleet address.',
+  'L’adresse Star Fleet doit commencer par https://.': 'The Star Fleet address must start with https://.',
+  'Serveur Star Fleet injoignable.': 'Star Fleet server unreachable.',
+  'Star Fleet n’est pas connecté. Connecte-toi dans Réglages → Connexions.':
+    'Star Fleet is not connected. Sign in under Settings → Connections.',
+  'Réponse Star Fleet incomplète.': 'Incomplete Star Fleet response.',
   'UEX Corp (Star Citizen)': 'UEX Corp (Star Citizen)',
   'Prix, vaisseaux et routes commerciales en temps réel.': 'Real-time prices, ships, and trade routes.',
   'Activer les outils UEX Corp': 'Enable UEX Corp tools',

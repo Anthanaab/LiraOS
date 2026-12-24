@@ -50,6 +50,10 @@ function transformSecrets(s, fn) {
     for (const k of Object.keys(s.apiKeys)) s.apiKeys[k] = fn(s.apiKeys[k])
   }
   if (s.uex && typeof s.uex === 'object') s.uex.apiKey = fn(s.uex.apiKey)
+  if (s.starFleet && typeof s.starFleet === 'object') {
+    s.starFleet.accessToken = fn(s.starFleet.accessToken)
+    s.starFleet.refreshToken = fn(s.starFleet.refreshToken)
+  }
   if (s.webSearch && typeof s.webSearch === 'object') s.webSearch.apiKey = fn(s.webSearch.apiKey)
   if (s.image && typeof s.image === 'object') {
     s.image.customKey = fn(s.image.customKey)
@@ -151,6 +155,15 @@ const DEFAULT_SETTINGS = {
   uex: {
     enabled: false,
     apiKey: ''
+  },
+  // Star Fleet : flotte et commerce de la corporation, en consultation seule.
+  starFleet: {
+    enabled: false,
+    url: '', // adresse de l'API, saisie par l'utilisateur
+    server: '', // adresse à laquelle appartient la session ci-dessous
+    account: '', // pseudo et corporation, pour l'affichage
+    accessToken: '', // chiffré au repos
+    refreshToken: '' // chiffré au repos, change à chaque renouvellement
   },
   // Recherche web (via Tavily) : l'IA peut chercher des infos à jour.
   webSearch: {
@@ -262,6 +275,7 @@ export function getSettings() {
     voice: { ...DEFAULT_SETTINGS.voice, ...(stored.voice || {}) },
     stt: { ...DEFAULT_SETTINGS.stt, ...(stored.stt || {}) },
     uex: { ...DEFAULT_SETTINGS.uex, ...(stored.uex || {}) },
+    starFleet: { ...DEFAULT_SETTINGS.starFleet, ...(stored.starFleet || {}) },
     webSearch: { ...DEFAULT_SETTINGS.webSearch, ...(stored.webSearch || {}) },
     spotify: { ...DEFAULT_SETTINGS.spotify, ...(stored.spotify || {}) },
     hue: { ...DEFAULT_SETTINGS.hue, ...(stored.hue || {}) },

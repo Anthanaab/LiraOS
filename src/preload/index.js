@@ -38,6 +38,11 @@ const api = {
   uex: {
     verify: (apiKey) => ipcRenderer.invoke('uex:verify', apiKey)
   },
+  starFleet: {
+    login: (credentials) => ipcRenderer.invoke('starfleet:login', credentials),
+    status: () => ipcRenderer.invoke('starfleet:status'),
+    logout: () => ipcRenderer.invoke('starfleet:logout')
+  },
   spotify: {
     authStart: (clientId) => ipcRenderer.invoke('spotify:authStart', clientId),
     status: () => ipcRenderer.invoke('spotify:status'),

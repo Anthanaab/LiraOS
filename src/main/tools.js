@@ -2,6 +2,7 @@
 // Deux sources : les outils UEX intégrés et les outils HTTP personnalisés.
 
 import * as uex from './uex.js'
+import { starFleet } from './starfleet.js'
 import * as spotify from './spotify.js'
 import * as hue from './hue.js'
 import * as ha from './ha.js'
@@ -229,6 +230,84 @@ function uexTools(settings) {
   ]
 }
 
+// ---- Outils Star Fleet (flotte de la corporation et commerce UEX), en lecture seule ----
+function starFleetTools() {
+  const text = (description) => ({ type: 'string', description })
+  const number = (description) => ({ type: 'number', description })
+  const role = text('Catégorie : Combat, Industrie, Cargo, Exploration, Support ou Autres.')
+  const manufacturer = text('Constructeur exact, ex. "Drake Interplanetary".')
+  const tool = (name, description, properties, execute, required = []) => ({
+    name,
+    description,
+    parameters: { type: 'object', properties, required },
+    execute
+  })
+  return [
+    tool(
+      'starfleet_fleet',
+      "Vaisseaux possédés dans Star Fleet, avec leurs propriétaires et quantités. scope 'corp' = flotte de la corporation (« qui a un Hercules ? », « combien de vaisseaux avons-nous ? »), 'mine' = hangar de l'utilisateur. Ne dit PAS qui est en ligne ou disponible.",
+      {
+        scope: { type: 'string', enum: ['corp', 'mine'], description: "'corp' (défaut) ou 'mine'." },
+        query: text('Modèle, constructeur, rôle ou pseudo du propriétaire.'),
+        role,
+        manufacturer,
+        acquired: { type: 'string', enum: ['real', 'ingame', 'loaner'], description: 'Acheté en argent réel, acheté en jeu ou prêté.' },
+        min_scu: number('Capacité cargo minimale, en SCU.')
+      },
+      (args) => starFleet.fleet(args)
+    ),
+    tool(
+      'starfleet_ships',
+      "Catalogue des vaisseaux Star Citizen : constructeur, rôle, taille, cargo en SCU, état de sortie, et nombre possédé par l'utilisateur et sa corporation.",
+      {
+        query: text('Nom du vaisseau, ex. "Caterpillar".'),
+        role,
+        manufacturer,
+        size: text('Taille exacte : Small, Medium, Large ou Capital.'),
+        min_scu: number('Capacité cargo minimale, en SCU.'),
+        max_scu: number('Capacité cargo maximale, en SCU.'),
+        owned: { type: 'string', enum: ['all', 'mine', 'corp'], description: "Tout le catalogue (défaut), les siens ou ceux de la corporation." },
+        sort: { type: 'string', enum: ['name_asc', 'scu_desc', 'owned_desc', 'manufacturer_asc'], description: 'Ordre des résultats.' }
+      },
+      (args) => starFleet.ships(args)
+    ),
+    tool(
+      'starfleet_corporation',
+      "Présentation de la corporation de l'utilisateur : membres, rôles et totaux de la flotte. Un membre « Masqué » a choisi de rester anonyme.",
+      {},
+      () => starFleet.corporation()
+    ),
+    tool(
+      'starfleet_commodity_prices',
+      "Meilleurs prix d'achat et de vente d'une commodité Star Citizen et meilleures routes pour elle (données UEX).",
+      {
+        commodity: text('Nom de la commodité, ex. "Laranite".'),
+        scu: number('Capacité cargo du vaisseau, en SCU (défaut 96).')
+      },
+      (args) => starFleet.prices(args),
+      ['commodity']
+    ),
+    tool(
+      'starfleet_trade_routes',
+      'Routes commerciales les plus rentables, toutes commodités confondues, selon le cargo et le budget (données UEX).',
+      {
+        scu: number('Capacité cargo du vaisseau, en SCU (défaut 96).'),
+        budget: number('Budget en aUEC. Absent = sans limite.'),
+        system: text('Système, ex. "Stanton" ou "Pyro".'),
+        illegal: { type: 'boolean', description: 'Inclure les marchandises illégales (défaut : non).' },
+        limit: number('Nombre de routes (défaut 5, max 10).')
+      },
+      (args) => starFleet.routes(args)
+    ),
+    tool(
+      'starfleet_saved_routes',
+      "Routes commerciales enregistrées dans Star Fleet par l'utilisateur et sa corporation.",
+      { scope: { type: 'string', enum: ['all', 'private', 'corpo'], description: 'Toutes (défaut), personnelles ou de la corporation.' } },
+      (args) => starFleet.savedRoutes(args)
+    )
+  ]
+}
+
 // ---- Outils HTTP personnalisés (définis par l'utilisateur) ----
 function buildParamsSchema(params = []) {
   const properties = {}
@@ -320,6 +399,7 @@ function imageTool(settings, onImage) {
 export function buildTools(settings, { onImage } = {}) {
   const list = []
   if (settings.uex?.enabled) list.push(...uexTools(settings))
+  if (settings.starFleet?.enabled && settings.starFleet?.accessToken) list.push(...starFleetTools())
   if (settings.webSearch?.enabled) list.push(webSearchTool(settings))
   // Outil proposé dès que Spotify est activé : s'il n'est pas connecté, l'outil
   // renvoie une erreur claire (« Spotify non connecté ») plutôt que rien.
