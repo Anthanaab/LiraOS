@@ -2,20 +2,66 @@
 
 let captures = 0
 export const micBusy = () => captures > 0
+// En dessous de ce niveau, la prise ne contient pas de voix.
+export const voiceLevel = 0.015
 
-export async function startRecording() {
+// L’essai des réglages prend la touche micro tant qu’il est au premier plan.
+let keyOwner = null
+export const micKeyClaimed = () => !!keyOwner?.()
+export function claimMicKey(owner) {
+  keyOwner = owner
+  return () => {
+    if (keyOwner === owner) keyOwner = null
+  }
+}
+
+// Le micro choisi peut être débranché : celui de Windows prend alors le relais.
+async function openMic(device) {
+  const { mediaDevices } = navigator
+  if (device) {
+    try {
+      return await mediaDevices.getUserMedia({ audio: { deviceId: { exact: device } } })
+    } catch (error) {
+      if (!['OverconstrainedError', 'NotFoundError'].includes(error.name)) throw error
+    }
+  }
+  return mediaDevices.getUserMedia({ audio: true })
+}
+
+// Niveau du micro en direct, de 0 à 1. L’analyse ne démarre que si une barre l’affiche.
+function meter(stream) {
+  let context, analyser, samples
+  return {
+    level() {
+      if (!context) {
+        context = new AudioContext()
+        analyser = context.createAnalyser()
+        analyser.fftSize = 1024
+        samples = new Float32Array(analyser.fftSize)
+        context.createMediaStreamSource(stream).connect(analyser)
+      }
+      analyser.getFloatTimeDomainData(samples)
+      return samples.reduce((peak, v) => Math.max(peak, Math.abs(v)), 0)
+    },
+    close: () => context?.close().catch(() => {})
+  }
+}
+
+export async function startRecording(device) {
   captures++
   window.dispatchEvent(new Event('lira-mic-start'))
-  let stream
+  let stream, sound
   let finished = false
   function release() {
     if (finished) return
     finished = true
     captures--
+    sound?.close()
     stream?.getTracks().forEach((t) => t.stop())
   }
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    stream = await openMic(device)
+    sound = meter(stream)
     const recorder = new MediaRecorder(stream)
     const chunks = []
     recorder.ondataavailable = (e) => {
@@ -24,6 +70,8 @@ export async function startRecording() {
     recorder.addEventListener('stop', release, { once: true })
     recorder.start()
     return {
+      name: stream.getAudioTracks()[0]?.label || '',
+      level: () => (finished ? 0 : sound.level()),
       stop: () =>
         new Promise((resolve, reject) => {
           recorder.onstop = () => resolve(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }))

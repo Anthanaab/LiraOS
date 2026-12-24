@@ -1,8 +1,10 @@
 import { createRequire } from 'node:module'
 
-// Electron fournit uniquement l'appui global. Pendant le maintien on vérifie
-// exclusivement le relâchement de la touche micro choisie, sans écrire de touche.
-function virtualKey(shortcut) {
+// Star Citizen peut priver Windows de ses raccourcis globaux quand il est au premier
+// plan, et Majuscule ou Ctrl tenus en vol les empêchent aussi. L’état de la touche micro
+// choisie est donc lu directement : elle et ses modificateurs, aucune autre touche.
+const modifiers = { Control: [17], Alt: [18], Shift: [16], Super: [91, 92] }
+export function virtualKey(shortcut) {
   const key = shortcut.split('+').at(-1)
   if (/^[A-Z0-9]$/.test(key)) return key.charCodeAt(0)
   if (/^F([1-9]|1\d|2[0-4])$/.test(key)) return 111 + Number(key.slice(1))
@@ -33,41 +35,63 @@ function windowsReader() {
     .func('short __stdcall GetAsyncKeyState(int vKey)')
   return (key) => !!(keyState(key) & 0x8000)
 }
-export function micShortcut(key, hold, send, read, timers = globalThis) {
-  if (!hold) return { press: () => send('toggle'), dispose() {} }
+
+// `press` reçoit le raccourci global d’Electron, qui reste un second chemin : il répond
+// encore quand Windows refuse la lecture directe (jeu lancé en administrateur).
+export function micShortcut(key, hold, send, read, timers = globalThis, now = () => performance.now()) {
   const code = virtualKey(key)
-  if (!code) throw Error('Touche non prise en charge.')
-  read ??= windowsReader()
-  let timer,
-    active = false,
-    disposed = false
+  try {
+    if (!code) throw Error('Touche non prise en charge.')
+    read ??= windowsReader()
+    read(code)
+  } catch (error) {
+    if (hold) throw error
+    read = null
+  }
+  const mods = key.split('+').slice(0, -1).map((name) => modifiers[name] || [])
+  let active = false,
+    disposed = false,
+    last = -Infinity
+  // La touche encore enfoncée après sa capture dans les réglages n’ouvre pas le micro.
+  let down = read ? read(code) : false
+
   function end(edge) {
-    timers.clearInterval(timer)
-    timer = null
     if (active) send(edge)
     active = false
   }
-  function press() {
-    if (disposed || timer) return
+  function start() {
+    last = now()
+    if (!hold) return send('toggle')
+    active = true
+    send('down')
+  }
+  function check() {
     try {
-      if (!read(code)) return
-      active = true
-      send('down')
-      timer = timers.setInterval(() => {
-        try {
-          if (!read(code)) end('up')
-        } catch {
-          end('cancel')
-        }
-      }, 20)
+      const pressed = read(code)
+      if (pressed === down) return
+      down = pressed
+      if (!pressed) end('up')
+      else if (mods.every((keys) => keys.some(read))) start()
     } catch {
+      down = false
       end('cancel')
     }
   }
+  const timer = read && timers.setInterval(check, 15)
   return {
-    press,
+    direct: !!read,
+    press() {
+      if (disposed) return
+      if (read) check()
+      if (down || hold) return
+      // Répétition du clavier, ou appui déjà vu par la lecture directe.
+      const recent = now() - last < 600
+      last = now()
+      if (!recent) send('toggle')
+    },
     dispose() {
       disposed = true
+      if (timer) timers.clearInterval(timer)
       end('cancel')
     }
   }

@@ -272,6 +272,33 @@ let service
     await sent(said)
     console.log('Micro · dictée au bouton et au raccourci maintenu, commande reconnue')
 
+    // Essai des réglages : la touche ouvre le micro, la barre bouge, rien ne part dans le chat.
+    await click('Réglages')
+    await p.getByRole('button', { name: 'Micro', exact: true }).click()
+    await p.getByRole('option', { name: /^Micro par défaut de Windows/ }).waitFor({ state: 'attached' })
+    await p.evaluate(() => (document.hasFocus = () => true))
+    spoken = 'Essai de ma touche'
+    await micToggle()
+    await p.getByText('Parle maintenant, la barre doit bouger.').waitFor()
+    await p.waitForFunction(() => new DOMMatrix(getComputedStyle(document.querySelector('.mic-meter span')).transform).a > 0.3)
+    if (process.env.LIRA_SHOTS) await p.screenshot({ path: path.join(process.env.LIRA_SHOTS, 'essai-micro.png') })
+    await p.waitForTimeout(1000)
+    await micToggle()
+    await p.getByText('✓ Voix captée et reconnue : « Essai de ma touche »').waitFor()
+    await p.evaluate(() => delete document.hasFocus)
+
+    // Depuis une autre page, la touche ouvre le Chat et lance l’écoute, au maintien comme en bascule.
+    for (const [text, edges] of [
+      ['Depuis les commandes', ['down', 'up']],
+      ['Encore depuis les commandes', [undefined, undefined]]
+    ]) {
+      await click('Commandes')
+      await say(text, edges.map((edge) => () => micToggle(edge)))
+      said.push(text)
+      await sent(said)
+    }
+    console.log('Micro · essai des réglages avec barre de niveau, touche active depuis une autre page')
+
     await click('Réglages')
     await click('Sauvegarde et version')
     const link = p.getByRole('link', { name: 'Lira Deck', exact: true })

@@ -1,5 +1,6 @@
 import { micReady } from '../../shared/stt.js'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { micKeyClaimed } from './lib/mic.js'
 import Chat from './components/Chat.jsx'
 import Characters from './components/Characters.jsx'
 import Commands from './components/Commands.jsx'
@@ -20,6 +21,20 @@ export default function App() {
     setView('settings')
   }
   const [settings, setSettings] = useState(null)
+
+  // La touche micro répond sur toutes les pages : elle ouvre le Chat, qui lance l’écoute.
+  // Elle reste sans effet pendant une saisie dans LiraOS ou l’essai du micro des réglages.
+  const openedByMic = useRef(null)
+  useEffect(() => {
+    if (view === 'chat' || !settings?.onboarded) return
+    return window.api.stt.onToggle((edge) => {
+      if ((edge !== 'toggle' && edge !== 'down') || micKeyClaimed()) return
+      const typing = document.activeElement?.matches('textarea, select, input:not([type=checkbox], [type=range]), [contenteditable=true]')
+      if (typing && document.hasFocus()) return
+      openedByMic.current = edge
+      setView('chat')
+    })
+  }, [view, settings?.onboarded])
   const [update, setUpdate] = useState(null) // { progress } puis { ready, version, notes }
   const [showNotes, setShowNotes] = useState(false) // changelog déplié ?
   const [version, setVersion] = useState('')
@@ -180,6 +195,7 @@ export default function App() {
             onSave={saveSettings}
             onOpenSettings={() => openSettings()}
             onMicSettings={() => openSettings('mic')}
+            openedByMic={openedByMic}
           />
         )}
         {view === 'personas' && <Characters settings={settings} onSave={saveSettings} />}

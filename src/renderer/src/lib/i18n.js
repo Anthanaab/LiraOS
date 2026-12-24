@@ -173,7 +173,6 @@ export const EN = {
   'Moteur de synthèse': 'Speech engine',
   'Tu sais quoi ? On a encore le temps de faire un détour.': 'You know what? We still have time for a detour.',
   'Bonjour, voici ma voix.': 'Hello, this is my voice.',
-  '🎤 Parle maintenant… puis clique « Arrêter ».': '🎤 Speak now… then click "Stop".',
   '(rien reconnu)': '(nothing recognized)',
   'Bonjour, ceci est un test de reconnaissance vocale.': 'Hello, this is a speech recognition test.',
   'Génération de la voix…': 'Generating voice…',
@@ -237,15 +236,11 @@ export const EN = {
   'Détection automatique': 'Automatic detection',
   'Envoyer automatiquement après la dictée': 'Send automatically after dictation',
   "Bips d'activation / désactivation du micro": 'Mic on/off beeps',
-  'Tester en parlant (vrai micro)': 'Test by speaking (real mic)',
   '⏹ Arrêter et transcrire': '⏹ Stop and transcribe',
   '🎤 Parler': '🎤 Speak',
   'Voix de synthèse → reconnaissance (ne teste pas ta voix réelle)':
     'Synthesized voice → recognition (doesn\'t test your real voice)',
   'Test sans micro': 'Test without mic',
-  'Reconnu : ': 'Recognized: ',
-  "Clique « Parler », dis ta phrase, puis « Arrêter » : tu testes la précision réelle de ton micro avec le service choisi.":
-    'Click "Speak", say your sentence, then "Stop": you\'re testing your mic\'s real accuracy with the chosen service.',
   'Ton avatar et ton personnage dans la conversation.': 'Your avatar and your character in the conversation.',
   'Ton avatar': 'Your avatar',
   'Ton nom (remplace {{user}})': 'Your name (replaces {{user}})',
@@ -693,6 +688,46 @@ export const EN = {
   'Mode du micro': 'Mic mode',
   'Bascule · appuyer pour démarrer puis pour terminer': 'Toggle · press to start, then press to finish',
   'Maintien · relâcher pour terminer': 'Hold · release to finish',
+  'Niveau du micro':
+    'Microphone level',
+  'Micro utilisé':
+    'Microphone in use',
+  'Micro par défaut de Windows':
+    'Windows default microphone',
+  'Micro sans nom':
+    'Unnamed microphone',
+  'Micro débranché · celui de Windows le remplace':
+    'Microphone unplugged · using the Windows one instead',
+  'Windows ne signale aucun micro branché.':
+    'Windows reports no microphone connected.',
+  'Windows refuse l’accès au micro. Autorise les applications de bureau à l’utiliser.':
+    'Windows is blocking microphone access. Allow desktop apps to use it.',
+  'Ouverture du micro…':
+    'Opening the microphone…',
+  'Parle maintenant, la barre doit bouger.':
+    'Speak now, the bar should move.',
+  '« {mic} » n’a capté aucune voix. Choisis un autre micro dans la liste, ou vérifie son volume dans Windows.':
+    '"{mic}" picked up no voice. Choose another microphone in the list, or check its volume in Windows.',
+  'Ta voix est bien captée, mais le service n’a reconnu aucun mot.':
+    'Your voice is picked up, but the service recognized no words.',
+  'Tester le micro et sa touche':
+    'Test the microphone and its key',
+  'Micro : {mic}':
+    'Microphone: {mic}',
+  '✓ Voix captée et reconnue : « {text} »':
+    '✓ Voice picked up and recognized: "{text}"',
+  'Ouvrir l’accès au micro dans Windows':
+    'Open microphone access in Windows',
+  'Clique sur « Parler » et dis une phrase. Choisis une touche micro ci-dessous pour l’essayer aussi.':
+    'Click "Speak" and say a phrase. Choose a mic key below to test it too.',
+  'Si tu lances ton jeu en administrateur, lance aussi LiraOS en administrateur.':
+    'If you run your game as administrator, run LiraOS as administrator too.',
+  '« {mic} » n’a capté aucune voix. Vérifie ton micro dans Réglages → Micro.':
+    '"{mic}" picked up no voice. Check your microphone in Settings → Microphone.',
+  'Maintiens « {key} » ou clique sur « Parler », dis une phrase, puis relâche. Rien n’est envoyé à l’IA.':
+    'Hold "{key}" or click "Speak", say a phrase, then release. Nothing is sent to the AI.',
+  'Appuie sur « {key} » ou clique sur « Parler », dis une phrase, puis appuie de nouveau. Rien n’est envoyé à l’IA.':
+    'Press "{key}" or click "Speak", say a phrase, then press again. Nothing is sent to the AI.',
   'Raccourci micro — marche partout, même en jeu': 'Mic shortcut — works everywhere, even in game',
   'Garde le bouton ou la touche micro enfoncé en parlant. Le maintien global est disponible sous Windows uniquement. Privilégie une touche F inutilisée.':
     'Hold the mic button or key while speaking. Global hold is available on Windows only. Prefer an unused F key.',

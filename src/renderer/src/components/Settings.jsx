@@ -5,8 +5,7 @@ import Tools from './Tools.jsx'
 import Advanced from './Advanced.jsx'
 import { speak, stopSpeech, voiceChoice } from '../lib/speech.js'
 import { useT } from '../lib/i18n.js'
-import { blobToFloat32Mono16k, dataUrlToBlob, startRecording, beep } from '../lib/mic.js'
-import { dictate, micReady, noService } from '../lib/dictation.js'
+import MicTest, { MicChoice } from './MicTest.jsx'
 
 const PROVIDERS = [
   { id: 'openrouter', label: 'OpenRouter', needsKey: true },
@@ -17,8 +16,10 @@ const PROVIDERS = [
 
 // Convertit un e.code (touche physique) en token d'accélérateur Electron valide.
 // Indépendant des modificateurs : Digit1 -> "1", KeyA -> "A", F2 -> "F2"…
-function codeToAccel(code, key) {
+function codeToAccel(code, key, keyCode) {
   let m
+  // Lettre du clavier réel : en AZERTY, la touche A porte le code physique KeyQ.
+  if (/^Key[A-Z]$/.test(code) && keyCode >= 65 && keyCode <= 90) return String.fromCharCode(keyCode)
   if ((m = /^Key([A-Z])$/.exec(code))) return m[1]
   if ((m = /^Digit([0-9])$/.exec(code))) return m[1]
   if ((m = /^Numpad([0-9])$/.exec(code))) return 'num' + m[1]
@@ -51,7 +52,7 @@ const TABS = [
   ['backup', 'Sauvegarde et version']
 ]
 
-function SettingsLayout({ title, children, initial, busy, saving }) {
+function SettingsLayout({ title, children, initial, saving }) {
   const t = useT()
   const [current, select] = useState(initial)
   const pages = Children.toArray(children).filter((item) => item.props.tab === current)
@@ -64,7 +65,7 @@ function SettingsLayout({ title, children, initial, busy, saving }) {
         <div className="settings-layout">
           <nav aria-label={t('Catégories de réglages')}>
             {TABS.map(([id, label]) => (
-              <button key={id} type="button" disabled={busy && id !== current}
+              <button key={id} type="button"
                 aria-pressed={id === current} onClick={() => select(id)}>{t(label)}</button>
             ))}
           </nav>
@@ -131,14 +132,6 @@ export default function Settings({ settings, onSave, initial='model' }) {
     if(previewing.current) stopSpeech()
   }, [])
   const [capturingGlobal, setCapturingGlobal] = useState(false)
-  const [sttTest, setSttTest] = useState({ running: false, recording: false, status: null, result: null, error: null })
-  const recRef = useRef(null)
-  const micAttempt = useRef(0)
-  useEffect(() => () => {
-    ++micAttempt.current
-    recRef.current?.stop().catch(()=>{})
-    recRef.current=null
-  }, [])
   const globalInputRef = useRef(null)
   const [globalStatus, setGlobalStatus] = useState(null) // { key, ok }
   const [version, setVersion] = useState('')
@@ -238,7 +231,7 @@ export default function Settings({ settings, onSave, initial='model' }) {
     e.preventDefault()
     if (e.key === 'Escape') return setCapturingGlobal(false)
     if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return // touche modificatrice seule
-    const main = codeToAccel(e.code, e.key)
+    const main = codeToAccel(e.code, e.key, e.keyCode)
     if (!main) return // touche non supportée comme accélérateur : on attend
     const mods = []
     if (e.ctrlKey) mods.push('Control')
@@ -249,85 +242,12 @@ export default function Settings({ settings, onSave, initial='model' }) {
     setCapturingGlobal(false)
   }
 
-  const refuseTest = () =>
-    setSttTest({ running: false, recording: false, status: null, result: null, error: noService })
-
-  // Vrai test micro : on enregistre pendant que l'utilisateur parle, puis on
-  // transcrit avec le moteur sélectionné (teste vraiment la précision).
-  async function startMicTest() {
-    if (!micReady(draft.stt)) return refuseTest()
-    setSttTest({ running: true, recording: true, status: t('🎤 Parle maintenant… puis clique « Arrêter ».'), result: null, error: null })
-    try {
-      if (draft.stt.beeps) beep('start')
-      const attempt = ++micAttempt.current
-      const recorder = await startRecording()
-      if (attempt !== micAttempt.current) return recorder.stop().catch(()=>{})
-      recRef.current = recorder
-    } catch (err) {
-      recRef.current = null
-      setSttTest({
-        running: false,
-        recording: false,
-        status: null,
-        result: null,
-        error: t('Micro inaccessible : ') + (err.message || String(err))
-      })
-    }
-  }
-
-  async function stopMicTest() {
-    if (!recRef.current) return
-    if (draft.stt.beeps) beep('stop')
-    setSttTest((s) => ({ ...s, recording: false, status: t('Transcription…') }))
-    try {
-      const recorder = recRef.current
-      recRef.current = null
-      const blob = await recorder.stop()
-      const audio = await blobToFloat32Mono16k(blob)
-      setSttTest((s) => ({ ...s, status: t('Transcription…') }))
-      const text = await dictate(audio, draft.stt)
-      setSttTest({
-        running: false,
-        recording: false,
-        status: null,
-        result: text || t('(rien reconnu)'),
-        error: null
-      })
-    } catch (err) {
-      setSttTest({ running: false, recording: false, status: null, result: null, error: err.message || String(err) })
-    }
-  }
-
-  // Test synthétique (sans micro) : voix de synthèse -> reconnaissance. Utile sur
-  // une machine sans micro, mais ne teste PAS ta voix réelle.
-  async function testSynthetic() {
-    if (!micReady(draft.stt)) return refuseTest()
-    const phrase = t('Bonjour, ceci est un test de reconnaissance vocale.')
-    setSttTest({ running: true, recording: false, status: t('Génération de la voix…'), result: null, error: null })
-    try {
-      const tts = await window.api.tts.speak(phrase, draft.voice.name)
-      if (!tts.ok) throw new Error(tts.error || t('TTS indisponible'))
-      const audio = await blobToFloat32Mono16k(dataUrlToBlob(tts.dataUrl))
-      setSttTest((s) => ({ ...s, status: t('Transcription…') }))
-      const text = await dictate(audio, draft.stt)
-      setSttTest({
-        running: false,
-        recording: false,
-        status: null,
-        result: text || t('(rien reconnu)'),
-        error: null
-      })
-    } catch (err) {
-      setSttTest({ running: false, recording: false, status: null, result: null, error: err.message || String(err) })
-    }
-  }
-
   const windows = draft.voice.engine === 'windows'
   const saveBeforeEdge = !windows && settings.voice.engine === 'windows'
   const provider = PROVIDERS.find((p) => p.id === draft.provider)
 
   return (
-    <SettingsLayout title={t('Réglages')} initial={initial} busy={sttTest.recording} saving={saving}>
+    <SettingsLayout title={t('Réglages')} initial={initial} saving={saving}>
       {/* Langue de l'interface */}
       <SettingsPage tab="general" title={t('Langue')}>
         <Field label={t("Langue de l'interface")}>
@@ -575,6 +495,8 @@ export default function Settings({ settings, onSave, initial='model' }) {
 
       {/* Micro / dictée (STT) */}
       <SettingsPage tab="mic" title={t('Micro')} subtitle={t('Parle à ton IA. Un service en ligne transcrit ta voix.')}>
+        <MicChoice value={draft.stt.device} onChange={(value) => set('stt.device', value)} />
+        <MicTest stt={draft.stt} voice={draft.voice.name} edge={!windows && settings.voice.engine !== 'windows'} capturing={capturingGlobal} />
         <Field label={t('Mode du micro')}>
           <select className="input h-11" aria-label={t('Mode du micro')} value={draft.stt.hold ? 'hold' : 'toggle'} onChange={e => set('stt.hold', e.target.value === 'hold')}>
             <option value="toggle">{t('Bascule · appuyer pour démarrer puis pour terminer')}</option>
@@ -608,7 +530,8 @@ export default function Settings({ settings, onSave, initial='model' }) {
             </p>
           )}
           <p className="mt-1 text-xs text-lira-muted">
-            {draft.stt.hold ? t('Garde le bouton ou la touche micro enfoncé en parlant. Le maintien global est disponible sous Windows uniquement. Privilégie une touche F inutilisée.') : t("1er appui = démarre la dictée, 2e appui = arrête et envoie. Fonctionne partout, même quand un jeu est au premier plan. Privilégie une combinaison ou une touche F (ex. Alt+Q, F4) que le jeu n'utilise pas — évite une lettre seule (elle serait captée même en écrivant). Tu peux aussi cliquer le bouton 🎤 dans le chat.")}
+            {draft.stt.hold ? t('Garde le bouton ou la touche micro enfoncé en parlant. Le maintien global est disponible sous Windows uniquement. Privilégie une touche F inutilisée.') : t("1er appui = démarre la dictée, 2e appui = arrête et envoie. Fonctionne partout, même quand un jeu est au premier plan. Privilégie une combinaison ou une touche F (ex. Alt+Q, F4) que le jeu n'utilise pas — évite une lettre seule (elle serait captée même en écrivant). Tu peux aussi cliquer le bouton 🎤 dans le chat.")}{' '}
+            {t('Si tu lances ton jeu en administrateur, lance aussi LiraOS en administrateur.')}
           </p>
         </Field>
 
@@ -749,48 +672,6 @@ export default function Settings({ settings, onSave, initial='model' }) {
           <span className="text-sm text-lira-text">{t("Bips d'activation / désactivation du micro")}</span>
         </label>
 
-        <Field label={t('Tester en parlant (vrai micro)')}>
-          <div className="flex flex-wrap items-center gap-2">
-            {sttTest.recording ? (
-              <button
-                type="button"
-                onClick={stopMicTest}
-                className="rounded-lg bg-red-500/20 px-4 py-2 text-sm font-medium text-red-300 hover:bg-red-500/30"
-              >
-                {t('⏹ Arrêter et transcrire')}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={startMicTest}
-                disabled={sttTest.running}
-                className="rounded-lg bg-lira-accent/20 px-4 py-2 text-sm font-medium text-lira-accent hover:bg-lira-accent/30 disabled:opacity-40"
-              >
-                {t('🎤 Parler')}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={testSynthetic}
-              disabled={sttTest.running || windows || settings.voice.engine === 'windows'}
-              className="rounded-lg bg-lira-accent/20 px-4 py-2 text-sm font-medium text-lira-accent hover:bg-lira-accent/30 disabled:opacity-40"
-              title={t('Voix de synthèse → reconnaissance (ne teste pas ta voix réelle)')}
-            >
-              {windows || settings.voice.engine === 'windows' ? t('Test sans micro · Edge TTS requis') : t('Test sans micro')}
-            </button>
-          </div>
-          {sttTest.status && <p className="mt-2 text-xs text-lira-muted">{sttTest.status}</p>}
-          {sttTest.result && (
-            <div className="mt-2 rounded-lg border border-lira-border bg-lira-bg px-3 py-2 text-xs">
-              <span className="text-lira-muted">{t('Reconnu : ')}</span>
-              <span className="text-lira-text">« {sttTest.result} »</span>
-            </div>
-          )}
-          {sttTest.error && <p className="mt-2 text-xs text-red-400">{t.message(sttTest.error)}</p>}
-          <p className="mt-1 text-xs text-lira-muted">
-            {t('Clique « Parler », dis ta phrase, puis « Arrêter » : tu testes la précision réelle de ton micro avec le service choisi.')}
-          </p>
-        </Field>
       </SettingsPage>
 
       {/* Utilisateur */}

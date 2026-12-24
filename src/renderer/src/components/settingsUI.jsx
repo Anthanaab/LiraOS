@@ -160,12 +160,14 @@ export function Section({ title, subtitle, children }) {
   )
 }
 
-export function Field({ label, children }) {
+// `group` : plusieurs commandes sous un même titre, sans qu’un clic sur le texte en actionne une.
+export function Field({ label, children, group }) {
+  const Tag = group ? 'div' : 'label'
   return (
-    <label className="block space-y-1.5">
+    <Tag className="block space-y-1.5" {...(group ? { role: 'group', 'aria-label': label } : {})}>
       <span className="text-xs font-medium text-lira-muted">{label}</span>
       {children}
-    </label>
+    </Tag>
   )
 }
 

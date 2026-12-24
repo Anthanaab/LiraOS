@@ -144,14 +144,16 @@ function registerGlobalPTT() {
     ok = false // accélérateur invalide
   }
   if (ok) currentGlobalKey = key
+  // La lecture directe suffit, même si une autre appli a déjà pris le raccourci.
+  ok ||= !!micListener?.direct
   // Statut renvoyé à l'UI : permet d'afficher un échec (conflit avec une autre appli).
   sendToRenderer('stt:globalStatus', { key, ok })
 }
 
 // Résilience (jeux plein écran type Star Citizen) : la registration du raccourci
 // global peut être silencieusement perdue. On vérifie régulièrement et on
-// ré-enregistre si besoin. (Ne couvre pas les jeux qui capturent TOUT le clavier
-// en exclusif — là, il faudrait un hook bas niveau.)
+// ré-enregistre si besoin. Les jeux qui coupent les raccourcis de Windows sont
+// couverts par la lecture directe de la touche (voir microphone.js).
 function ensureGlobalKeyRegistered() {
   const key = getSettings().stt?.globalKey
   if (!key) return
@@ -466,6 +468,7 @@ ipcMain.handle('gallery:clear', () => gallery.clearImages())
 
 // Transcription via un moteur cloud (Groq/OpenAI/OpenRouter/custom). Reçoit un
 // WAV (ArrayBuffer) ; renvoie le texte. La clé reste côté main (jamais exposée).
+ipcMain.handle('stt:windowsMicrophone', () => shell.openExternal('ms-settings:privacy-microphone'))
 ipcMain.handle('stt:transcribeCloud', async (_e, wavBuffer, options) => {
   try {
     const settings = getSettings()

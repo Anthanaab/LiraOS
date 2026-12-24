@@ -1,9 +1,10 @@
+import MicMeter from './MicMeter.jsx'
 import { micButton } from '../lib/micButton.js'
 import { useEffect, useRef, useState, useMemo } from 'react'
 import Avatar from './Avatar.jsx'
 import Live2DStage from './Live2DStage.jsx'
 import { speak, startStream, stopSpeech, voiceChoice } from '../lib/speech.js'
-import { startRecording, blobToFloat32Mono16k, beep, warmAudio } from '../lib/mic.js'
+import { startRecording, voiceLevel, blobToFloat32Mono16k, beep, warmAudio } from '../lib/mic.js'
 import { dictate, micReady, noService } from '../lib/dictation.js'
 import { matchCommand } from '../lib/commands.js'
 import { applyRegex } from '../lib/regex.js'
@@ -45,7 +46,7 @@ const SLASH_COMMANDS = [
   { name: 'stop', desc: 'Arrête la génération' }
 ]
 
-export default function Chat({ settings, onSave, onOpenSettings, onMicSettings }) {
+export default function Chat({ settings, onSave, onOpenSettings, onMicSettings, openedByMic }) {
   const t = useT()
   const personas = settings.personas || []
   const activePersona =
@@ -559,7 +560,7 @@ export default function Chat({ settings, onSave, onOpenSettings, onMicSettings }
           setError(t('Écoute annulée après 10 secondes. Aucun envoi.'))
         }, 10000)
       }
-      const rec = await startRecording()
+      const rec = await startRecording(sttSettingsRef.current.device)
       if (micJob.current !== job) {
         await rec.stop()
         return
@@ -571,7 +572,11 @@ export default function Chat({ settings, onSave, onOpenSettings, onMicSettings }
     } catch (err) {
       if (micJob.current !== job) return
       abortMic()
-      setError(t('Micro inaccessible : {error}', { error: err.message || err }))
+      setError(
+        err.name === 'NotAllowedError'
+          ? t('Windows refuse l’accès au micro. Autorise les applications de bureau à l’utiliser.')
+          : t('Micro inaccessible : {error}', { error: err.message || err })
+      )
     }
   }
 
@@ -594,12 +599,16 @@ export default function Chat({ settings, onSave, onOpenSettings, onMicSettings }
       const blob = await rec.stop()
       if (micJob.current !== job) return
       const audio = await blobToFloat32Mono16k(blob)
-      if (audio.length >= 1600) {
+      if (audio.length >= 1600 && !audio.some((v) => Math.abs(v) > voiceLevel)) {
+        // Un service en ligne invente parfois une phrase à partir d’un silence.
+        setError(t('« {mic} » n’a capté aucune voix. Vérifie ton micro dans Réglages → Micro.', { mic: rec.name }))
+      } else if (audio.length >= 1600) {
         // >= ~0,1 s : on transcrit (sinon rien à faire)
         setSttStatus(t('Transcription…'))
         clean = await dictate(audio, stt, {
           current: () => micJob.current === job
         })
+        if (!clean && micJob.current === job) setError(t('Ta voix est bien captée, mais le service n’a reconnu aucun mot.'))
       }
       if (micJob.current !== job) return
     } catch (err) {
@@ -688,7 +697,15 @@ export default function Chat({ settings, onSave, onOpenSettings, onMicSettings }
     }
   }, [])
 
-  useEffect(() => window.api.stt.onToggle(edge => toggleMicRef.current(edge)), [])
+  useEffect(() => {
+    // Touche micro pressée depuis une autre page : l’écoute commence dès l’arrivée ici.
+    const edge = openedByMic?.current
+    if (edge) {
+      openedByMic.current = null
+      toggleMicRef.current(edge)
+    }
+    return window.api.stt.onToggle((edge) => toggleMicRef.current(edge))
+  }, [])
 
   function onKeyDown(e) {
     const m = !streaming ? /^\/(\w*)$/.exec(input) : null
@@ -1063,6 +1080,7 @@ export default function Chat({ settings, onSave, onOpenSettings, onMicSettings }
                 {t('Écoute en cours…')}
               </span>
             )}
+            {recording && <MicMeter level={() => recorderRef.current?.level()} />}
             {(transcribing || sttStatus) && (
               <span className="text-lira-muted">{sttStatus || t('Transcription…')}</span>
             )}

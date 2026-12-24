@@ -16,7 +16,7 @@ Dans **Réglages → Voix**, **Windows** lit le chat sur le PC. Seules les voix 
 
 **Réglages → Micro** détermine le service, le modèle et la langue de la dictée. Lira ne transcrit pas la voix sur le PC. Aucun service n’est choisi à ta place. Avec Groq, OpenAI, OpenRouter ou un service personnalisé, chaque prise est envoyée à ce service. OpenRouter utilise un modèle audio pour cette transcription. Annuler une prise déjà transmise ne retire pas l’audio envoyé. Ne dicte aucun secret.
 
-Pour changer la touche micro, ouvre **Réglages → Micro → Modifier** et presse ta combinaison. Vérifie que le raccourci est indiqué comme actif. En mode **Maintien**, Lira vérifie sous Windows si la touche principale de ce raccourci reste enfoncée après son activation. Aucun journal de touches n’est enregistré.
+Pour changer la touche micro, ouvre **Réglages → Micro → Modifier** et presse ta combinaison. Vérifie que le raccourci est indiqué comme actif. Sous Windows, LiraOS lit directement l’état de cette touche et de ses modificateurs, car un jeu peut couper les raccourcis globaux. Aucune autre touche n’est lue et aucun journal n’est enregistré. Depuis une autre page, la touche ouvre le Chat et lance l’écoute, sauf pendant que tu écris dans LiraOS. Si tu lances ton jeu en administrateur, lance aussi LiraOS en administrateur. Pour vérifier l’ensemble, choisis le **Micro utilisé**, appuie sur ta touche dans **Réglages → Micro** et parle : la barre montre ton niveau, puis le texte reconnu ou la raison de l’échec s’affiche. Cet essai n’envoie rien à l’IA.
 
 ## Commandes du chat
 

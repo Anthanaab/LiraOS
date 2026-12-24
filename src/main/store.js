@@ -141,6 +141,7 @@ const DEFAULT_SETTINGS = {
     customUrl: '', // (custom) base de l'endpoint compatible OpenAI
     customKey: '', // (custom) clé API
     pushToTalkKey: 'F2', // (déprécié) ancien Push-to-Talk fenêtre
+    device: '', // micro choisi ; vide = celui de Windows
     hold: false,
     globalKey: '', // raccourci micro, marche même en jeu — ex. 'Alt+Q'
     autoSend: true, // envoyer automatiquement après la dictée
