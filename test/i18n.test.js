@@ -60,8 +60,11 @@ const allowed = new Set([
   "Demande à l'utilisateur si le vaisseau est acheté en argent réel, en jeu ou prêté.",
   'Plusieurs modèles correspondent. Demande lequel.', 'Quantité entre 1 et 99.',
   'Il faut un départ, une arrivée et une marchandise.',
-  'Pas de réponse de Star Fleet. L’ajout est peut-être passé : vérifie avant de réessayer.',
-  'Connexion en lecture seule. Reconnecte-toi en autorisant les ajouts.',
+  'Pas de réponse de Star Fleet. Le changement est peut-être passé : vérifie avant de réessayer.',
+  'Connexion en lecture seule. Reconnecte-toi en autorisant les changements.',
+  'Demande quel vaisseau.', 'Demande quelle route.', 'Plusieurs vaisseaux correspondent. Demande lequel.',
+  'Plusieurs routes correspondent. Demande laquelle.', "Aucune route enregistrée par l'utilisateur ne correspond.",
+  'Rien à changer : la fiche a déjà ces valeurs.',
   'Masqué', // pseudo d’un membre anonyme, donné à l’IA
   'Ingénieur', 'Français', 'Português', 'gsk_…',
   'https://…/api/v1',

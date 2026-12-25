@@ -376,12 +376,12 @@ export const EN = {
   'Mot de passe': 'Password',
   'Se connecter': 'Sign in',
   'Le mot de passe sert une seule fois et n’est pas enregistré.': 'The password is used once and is not saved.',
-  'Autoriser l’ajout de vaisseaux et de routes (LiraOS te montre chaque ajout avant de l’envoyer)':
-    'Allow adding ships and routes (LiraOS shows you each addition before sending it)',
-  'Ajouts autorisés : un vaisseau dans ton hangar ou une route. LiraOS te demande toujours de confirmer.':
-    'Additions allowed: a ship in your hangar or a route. LiraOS always asks you to confirm.',
-  'Lecture seule. Pour ajouter des vaisseaux ou des routes, déconnecte-toi puis reconnecte-toi en l’autorisant.':
-    'Read-only. To add ships or routes, sign out, then sign in again and allow it.',
+  'Autoriser les changements dans ton hangar et tes routes (LiraOS te montre chacun avant de l’envoyer)':
+    'Allow changes to your hangar and routes (LiraOS shows you each one before sending it)',
+  'Changements autorisés : ajouter, modifier ou retirer tes vaisseaux et tes routes. LiraOS te demande toujours de confirmer.':
+    'Changes allowed: add, edit or remove your ships and routes. LiraOS always asks you to confirm.',
+  'Lecture seule. Pour changer ton hangar ou tes routes, déconnecte-toi puis reconnecte-toi en l’autorisant.':
+    'Read-only. To change your hangar or routes, sign out, then sign in again and allow it.',
   '✓ Connecté': '✓ Connected',
   '✓ Connecté : {name}': '✓ Connected: {name}',
   'Ton hangar : {mine} vaisseau(x). Flotte de la corporation : {corp}.': 'Your hangar: {mine} ship(s). Corporation fleet: {corp}.',

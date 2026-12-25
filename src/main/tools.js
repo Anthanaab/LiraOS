@@ -231,7 +231,7 @@ function uexTools(settings) {
 }
 
 // ---- Outils Star Fleet (flotte de la corporation et commerce UEX) ----
-// `write` : ajouts autorisés. L'app demande elle-même confirmation avant l'envoi.
+// `write` : changements autorisés. L'app demande elle-même confirmation avant l'envoi.
 function starFleetTools(write) {
   const text = (description) => ({ type: 'string', description })
   const number = (description) => ({ type: 'number', description })
@@ -306,11 +306,16 @@ function starFleetTools(write) {
       { scope: { type: 'string', enum: ['all', 'private', 'corpo'], description: 'Toutes (défaut), personnelles ou de la corporation.' } },
       (args) => starFleet.savedRoutes(args)
     ),
-    ...(write ? starFleetAdditions({ tool, text, number }) : [])
+    ...(write ? starFleetChanges({ tool, text, number }) : [])
   ]
 }
 
-function starFleetAdditions({ tool, text, number }) {
+function starFleetChanges({ tool, text, number }) {
+  const which = {
+    ship: text('Modèle ou surnom actuel du vaisseau.'),
+    current_acquired: { type: 'string', enum: ['real', 'ingame', 'loaner'], description: 'Obtention actuelle, pour choisir entre plusieurs lignes.' },
+    current_nickname: text('Surnom actuel, pour choisir entre plusieurs lignes.')
+  }
   return [
     tool(
       'starfleet_add_ship',
@@ -340,6 +345,32 @@ function starFleetAdditions({ tool, text, number }) {
       },
       (args) => starFleet.saveRoute(args),
       ['origin', 'destination', 'commodity']
+    ),
+    tool(
+      'starfleet_update_ship',
+      "Modifie un vaisseau du hangar de l'utilisateur, seulement s'il le demande : quantité, obtention, surnom ou notes. Sert aussi à en retirer une partie (« enlève un de mes 3 Cutlass » = quantity 2). Fenêtre de confirmation : n'annonce le changement que si le résultat est ok.",
+      {
+        ...which,
+        quantity: number('Nouvelle quantité totale, de 1 à 99.'),
+        acquired: { type: 'string', enum: ['real', 'ingame', 'loaner'], description: 'Nouvelle obtention.' },
+        custom_name: text('Nouveau surnom. Vide pour l’effacer.'),
+        notes: text('Nouvelles notes, qui remplacent les anciennes. Vide pour les effacer.')
+      },
+      (args) => starFleet.updateShip(args),
+      ['ship']
+    ),
+    tool(
+      'starfleet_remove_ship',
+      "Retire définitivement un vaisseau du hangar de l'utilisateur, avec toute sa quantité, seulement s'il le demande. Fenêtre de confirmation : n'annonce le retrait que si le résultat est ok.",
+      which,
+      (args) => starFleet.removeShip(args),
+      ['ship']
+    ),
+    tool(
+      'starfleet_delete_route',
+      "Supprime définitivement une route enregistrée par l'utilisateur, seulement s'il le demande. Les routes des autres membres sont hors d'atteinte. Fenêtre de confirmation : n'annonce la suppression que si le résultat est ok.",
+      { commodity: text('Marchandise de la route.'), origin: text('Départ.'), destination: text('Arrivée.') },
+      (args) => starFleet.deleteRoute(args)
     )
   ]
 }

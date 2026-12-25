@@ -1,7 +1,7 @@
 // Client de l'API Star Fleet (gestion de flotte d'une corporation Star Citizen).
-// Lecture, plus deux ajouts si l'utilisateur les autorise à la connexion : un
-// vaisseau dans son hangar et une route. Chaque ajout passe d'abord par `confirm`.
-// Rien ne modifie ni ne supprime une donnée existante d'un autre membre.
+// Lecture, plus des changements si l'utilisateur les autorise à la connexion,
+// limités à son hangar et à ses routes. Chacun passe d'abord par `confirm`.
+// Rien ne touche aux données d'un autre membre, même avec un compte administrateur.
 //
 // L'adresse du serveur est saisie par l'utilisateur, jamais écrite dans l'app.
 // `load` / `save` lisent et enregistrent la session ; le mot de passe n'est
@@ -15,7 +15,7 @@ const ERRORS = {
   INVALID_CREDENTIALS: 'Identifiant ou mot de passe incorrect.',
   MISSING_CREDENTIALS: 'Saisis ton identifiant et ton mot de passe.',
   RATE_LIMITED: 'Trop de tentatives. Réessaie dans quelques minutes.',
-  INSUFFICIENT_SCOPE: 'Connexion en lecture seule. Reconnecte-toi en autorisant les ajouts.',
+  INSUFFICIENT_SCOPE: 'Connexion en lecture seule. Reconnecte-toi en autorisant les changements.',
   NO_CORPORATION: 'Ce compte Star Fleet n’appartient à aucune corporation.',
   AUTH_REQUIRED: EXPIRED,
   TOKEN_EXPIRED: EXPIRED,
@@ -69,6 +69,23 @@ const amount = (value) => (Number(value) > 0 ? Number(value) : undefined)
 
 const REFUSED = { cancelled: true, message: "L'utilisateur a refusé. Rien n'a été envoyé. Ne réessaie pas sans qu'il le demande." }
 
+// Entrées dont le texte est exactement celui cherché, sinon celles qui le contiennent.
+const matching = (list, query, texts) => {
+  const q = norm(query)
+  const exact = list.filter((item) => texts(item).some((text) => norm(text) === q))
+  return exact.length ? exact : list.filter((item) => texts(item).some((text) => norm(text).includes(q)))
+}
+
+// Un administrateur peut supprimer les routes des autres : il faut une preuve que
+// la route est bien celle de l'utilisateur, sinon elle est écartée.
+function ownRoute(route, me) {
+  const author = [route.owner, route.author, route.user].find((a) => a && typeof a === 'object') || route
+  if (typeof author.is_self === 'boolean') return author.is_self
+  const id = author.user_id ?? (author === route ? undefined : author.id)
+  if (id !== undefined && id !== null) return String(id) === String(me?.id)
+  return route.visibility === 'private'
+}
+
 const norm = (s) =>
   String(s || '')
     .toLowerCase()
@@ -99,7 +116,7 @@ export function createStarFleet({ load, save, confirm }) {
       })
     } catch {
       if (body && token && params.action !== 'logout')
-        throw new Error('Pas de réponse de Star Fleet. L’ajout est peut-être passé : vérifie avant de réessayer.')
+        throw new Error('Pas de réponse de Star Fleet. Le changement est peut-être passé : vérifie avant de réessayer.')
       throw new Error('Serveur Star Fleet injoignable.')
     }
     const data = await res.json().catch(() => null)
@@ -146,6 +163,26 @@ export function createStarFleet({ load, save, confirm }) {
       const session = load()
       if (!session.accessToken) throw error
       return call(session.server, path, { params, body, token: session.accessToken })
+    }
+  }
+
+  // Une seule ligne du hangar de l'utilisateur, ou une réponse à donner à l'IA.
+  async function findOwnShip({ ship, current_acquired, current_nickname }) {
+    if (!norm(ship)) return { problem: { error: 'Demande quel vaisseau.' } }
+    const { entries = [] } = await get('fleet.php', { scope: 'mine' })
+    const own = entries.filter((e) => e.fleet_id && e.owner?.is_self === true)
+    const found = matching(own, ship, (e) => [e.name, e.custom_name]).filter(
+      (e) =>
+        (!current_acquired || e.via === current_acquired) &&
+        (!current_nickname || norm(e.custom_name) === norm(current_nickname))
+    )
+    if (found.length === 1) return { entry: found[0] }
+    if (!found.length) return { problem: { error: `« ${ship} » n'est pas dans le hangar de l'utilisateur.` } }
+    return {
+      problem: slim({
+        error: 'Plusieurs vaisseaux correspondent. Demande lequel.',
+        choices: found.map(({ name, quantity, via, custom_name }) => ({ name, quantity, via, custom_name }))
+      })
     }
   }
 
@@ -251,7 +288,7 @@ export function createStarFleet({ load, save, confirm }) {
       return slim({ routes })
     },
 
-    // --- Ajouts, toujours confirmés par l'utilisateur ---
+    // --- Changements, toujours confirmés par l'utilisateur ---
     async addShip({ ship, quantity = 1, acquired, custom_name, notes }) {
       if (!load().write) throw new Error(ERRORS.INSUFFICIENT_SCOPE)
       const count = Number(quantity)
@@ -285,6 +322,61 @@ export function createStarFleet({ load, save, confirm }) {
       if (!(await confirm({ kind: 'route', details, announced: details.visibility === 'corpo' }))) return REFUSED
       const saved = await get('trade.php', { action: 'save_route' }, details)
       return slim({ ok: true, visibility: saved.visibility, total_profit: saved.total_profit })
+    },
+    async updateShip({ quantity, acquired, custom_name, notes, ...target }) {
+      if (!load().write) throw new Error(ERRORS.INSUFFICIENT_SCOPE)
+      const changes = {}
+      if (quantity !== undefined) {
+        changes.quantity = Number(quantity)
+        // Zéro supprimerait la ligne : seul removeShip le fait, avec son propre avertissement.
+        if (!Number.isInteger(changes.quantity) || changes.quantity < 1 || changes.quantity > 99)
+          return { error: 'Quantité entre 1 et 99.' }
+      }
+      if (['real', 'ingame', 'loaner'].includes(acquired)) changes.acquired_via = acquired
+      if (custom_name !== undefined) changes.custom_name = line(custom_name, 120)
+      if (notes !== undefined) changes.notes = line(notes, 500)
+      const { entry, problem } = await findOwnShip(target)
+      if (problem) return problem
+      const before = {
+        quantity: entry.quantity, acquired_via: entry.via,
+        custom_name: entry.custom_name || '', notes: entry.notes || ''
+      }
+      for (const key of Object.keys(changes)) if (changes[key] === before[key]) delete changes[key]
+      if (!Object.keys(changes).length) return { error: 'Rien à changer : la fiche a déjà ces valeurs.' }
+      if (!(await confirm({ kind: 'updateShip', details: { name: entry.name, ...changes }, before }))) return REFUSED
+      // La fiche part entière : la doc ne dit pas si un champ absent est gardé.
+      await get('fleet.php', { action: 'update' }, { fleet_id: entry.fleet_id, ...before, ...changes })
+      return { ok: true, updated: entry.name, ...changes }
+    },
+    async removeShip(target) {
+      if (!load().write) throw new Error(ERRORS.INSUFFICIENT_SCOPE)
+      const { entry, problem } = await findOwnShip(target)
+      if (problem) return problem
+      const { name, quantity, via, custom_name, notes } = entry
+      const details = { name, quantity, acquired_via: via, custom_name, notes }
+      if (!(await confirm({ kind: 'removeShip', details, permanent: true }))) return REFUSED
+      await get('fleet.php', { action: 'delete' }, { fleet_id: entry.fleet_id })
+      return { ok: true, removed: name, quantity }
+    },
+    async deleteRoute({ commodity, origin, destination }) {
+      if (!load().write) throw new Error(ERRORS.INSUFFICIENT_SCOPE)
+      if (![commodity, origin, destination].some(norm)) return { error: 'Demande quelle route.' }
+      const [{ user }, { routes = [] }] = await Promise.all([
+        get('me.php'),
+        get('trade.php', { action: 'saved_routes', scope: 'all' })
+      ])
+      let found = routes.filter((r) => r.id && ownRoute(r, user))
+      for (const [key, value] of Object.entries({ commodity, origin, destination }))
+        if (norm(value)) found = matching(found, value, (r) => [r[key]])
+      const show = ({ commodity, origin, destination, scu, buy_price, sell_price, visibility, notes }) => ({
+        commodity, origin, destination, scu, buy_price, sell_price, visibility, notes
+      })
+      if (!found.length) return { error: "Aucune route enregistrée par l'utilisateur ne correspond." }
+      if (new Set(found.map((r) => JSON.stringify(show(r)))).size > 1)
+        return slim({ error: 'Plusieurs routes correspondent. Demande laquelle.', choices: found.map(show) })
+      if (!(await confirm({ kind: 'deleteRoute', details: show(found[0]), permanent: true }))) return REFUSED
+      await get('trade.php', { action: 'delete_route' }, { id: found[0].id })
+      return { ok: true, deleted: true }
     }
   }
 }

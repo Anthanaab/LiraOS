@@ -4,13 +4,12 @@ import { getSettings, patchSettings } from './store.js'
 import { createStarFleet } from './starfleet-client.js'
 import { confirmText } from './starfleet-confirm.js'
 
-// Fenêtre de Windows, hors de portée de l'IA : rien ne part sans un clic sur « Envoyer ».
+// Fenêtre de Windows, hors de portée de l'IA : rien ne part sans un clic sur le bouton de droite.
 async function confirm(change) {
   const window = BrowserWindow.getAllWindows()[0]
   if (!window) return false
   if (!window.isFocused()) window.flashFrame(true)
   const { response } = await dialog.showMessageBox(window, {
-    type: 'question',
     title: 'Star Fleet',
     ...confirmText(change, getSettings().language),
     defaultId: 0,

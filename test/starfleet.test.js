@@ -168,3 +168,67 @@ test('Star Fleet · un ajout sans réponse n’est pas rejoué', async (t) => {
   await assert.rejects(client.saveRoute({ origin: 'A', destination: 'B', commodity: 'C' }), /peut-être passé/)
   assert.equal(calls.length, 1)
 })
+
+const hangar = [
+  { fleet_id: 1, name: 'Cutlass Black', quantity: 3, via: 'real', custom_name: '', notes: 'LTI\nligne 2', owner: { is_self: true } },
+  { fleet_id: 2, name: 'C2 Hercules', quantity: 1, via: 'real', custom_name: 'Atlas', owner: { is_self: true } },
+  { fleet_id: 3, name: 'C2 Hercules', quantity: 1, via: 'ingame', custom_name: '', owner: { is_self: true } },
+  { fleet_id: 9, name: 'Polaris', quantity: 1, via: 'real', owner: { is_self: false } }
+]
+const posts = (calls) => calls.filter(({ request }) => request.method === 'POST')
+const body = ({ request }) => JSON.parse(request.body)
+
+test('Star Fleet · modifier un vaisseau garde les autres champs et montre avant et après', async (t) => {
+  let shown
+  const { client, calls } = setup(t, { write: true }, () => [200, { entries: hangar }], async (c) => ((shown = c), true))
+  assert((await client.updateShip({ ship: 'cutlass', quantity: 2 })).ok)
+  assert.deepEqual(body(posts(calls)[0]), { fleet_id: 1, quantity: 2, acquired_via: 'real', custom_name: '', notes: 'LTI\nligne 2' })
+  assert.equal(confirmText(shown, 'fr').detail, 'Vaisseau : Cutlass Black\nQuantité : 3 → 2')
+  assert((await client.updateShip({ ship: 'cutlass', quantity: 0 })).error)
+  assert((await client.updateShip({ ship: 'cutlass', quantity: 3 })).error)
+  assert.equal(posts(calls).length, 1)
+})
+
+test('Star Fleet · retirer vise une seule ligne de son hangar, après confirmation', async (t) => {
+  let answer = false
+  let shown
+  const { client, calls } = setup(t, { write: true }, () => [200, { entries: hangar }], async (c) => ((shown = c), answer))
+  assert.equal((await client.removeShip({ ship: 'C2 Hercules' })).choices.length, 2)
+  assert((await client.removeShip({ ship: 'Polaris' })).error)
+  assert((await client.removeShip({ ship: '' })).error)
+  assert((await client.removeShip({ ship: 'Atlas' })).cancelled)
+  assert.equal(posts(calls).length, 0)
+  assert.match(confirmText(shown, 'fr').detail, /définitive/)
+  answer = true
+  assert((await client.removeShip({ ship: 'C2 Hercules', current_acquired: 'ingame' })).ok)
+  assert.deepEqual(body(posts(calls)[0]), { fleet_id: 3 })
+})
+
+test('Star Fleet · supprimer une route n’atteint jamais celle d’un autre membre', async (t) => {
+  const route = { commodity: 'Laranite', origin: 'Area18', destination: 'Lorville', scu: 96, visibility: 'corpo' }
+  let routes = [
+    { ...route, id: 1, author: { user_id: 8, username: 'Autre' } },
+    { ...route, id: 2, user_id: 8 },
+    { ...route, id: 3, author: 'Masqué' }, // auteur inconnu : écartée
+    { ...route, id: 4, visibility: 'private', user_id: 8 }
+  ]
+  const { client, calls } = setup(
+    t, { write: true }, (url) => [200, url.pathname.endsWith('me.php') ? { user: { id: 2 } } : { routes }], async () => true
+  )
+  assert((await client.deleteRoute({ commodity: 'Laranite' })).error)
+  assert((await client.deleteRoute({})).error)
+  assert.equal(posts(calls).length, 0)
+  routes = [...routes, { ...route, id: 5, user_id: 2 }, { ...route, id: 6, commodity: 'Or', visibility: 'private' }]
+  assert.equal((await client.deleteRoute({ origin: 'Area18' })).choices.length, 2)
+  assert((await client.deleteRoute({ commodity: 'laranite' })).ok)
+  assert((await client.deleteRoute({ commodity: 'Or' })).ok)
+  assert.deepEqual(posts(calls).map(body), [{ id: 5 }, { id: 6 }])
+})
+
+test('Star Fleet · une connexion en lecture seule ne change rien', async (t) => {
+  const { client, calls } = setup(t, { write: false }, () => [200, { entries: hangar }])
+  await assert.rejects(client.updateShip({ ship: 'Atlas', quantity: 2 }), /lecture seule/)
+  await assert.rejects(client.removeShip({ ship: 'Atlas' }), /lecture seule/)
+  await assert.rejects(client.deleteRoute({ commodity: 'Or' }), /lecture seule/)
+  assert.equal(calls.length, 0)
+})

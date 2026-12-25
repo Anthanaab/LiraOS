@@ -80,8 +80,8 @@ export default function StarFleet({ draft, set, save }) {
           )}
           <p className="text-xs text-lira-muted">
             {status.write
-              ? t('Ajouts autorisés : un vaisseau dans ton hangar ou une route. LiraOS te demande toujours de confirmer.')
-              : t('Lecture seule. Pour ajouter des vaisseaux ou des routes, déconnecte-toi puis reconnecte-toi en l’autorisant.')}
+              ? t('Changements autorisés : ajouter, modifier ou retirer tes vaisseaux et tes routes. LiraOS te demande toujours de confirmer.')
+              : t('Lecture seule. Pour changer ton hangar ou tes routes, déconnecte-toi puis reconnecte-toi en l’autorisant.')}
           </p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => run(check)} disabled={busy} className="persona-btn">
@@ -133,7 +133,7 @@ export default function StarFleet({ draft, set, save }) {
               className="h-4 w-4 accent-lira-accent"
             />
             <span className="text-sm text-lira-text">
-              {t('Autoriser l’ajout de vaisseaux et de routes (LiraOS te montre chaque ajout avant de l’envoyer)')}
+              {t('Autoriser les changements dans ton hangar et tes routes (LiraOS te montre chacun avant de l’envoyer)')}
             </span>
           </label>
           <div className="flex flex-wrap items-center gap-2">
