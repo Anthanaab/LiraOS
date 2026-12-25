@@ -38,13 +38,13 @@ Le jeu de rôle est facultatif. Sans réglage, Lira reste un assistant classique
 1. Dans **Personnages → Personnalités**, écris qui elle est et comment elle te parle.
 2. Dans **Bibliothèques de lore**, décris ton univers : ton équipage, tes vaisseaux, ton organisation. Une entrée peut servir seulement quand un mot-clé apparaît dans la conversation.
 3. Dans **Réglages → Général**, présente ton propre personnage.
-4. Dans **Réglages → Connexions**, active **UEX Corp** pour interroger les prix, les vaisseaux et les routes commerciales de Star Citizen. Si ta corporation utilise **Star Fleet**, active-le à la place : il contient déjà les prix et les routes UEX, en plus de la flotte de tes membres.
+4. Dans **Réglages → Connexions**, active **UEX Corp** pour interroger les prix, les vaisseaux et les routes commerciales de Star Citizen. Si ta corporation utilise **Star Fleet**, active-le à la place : il contient déjà les prix et les routes UEX, en plus de la flotte de tes membres. Active aussi **Star Citizen**, sans compte ni clé, pour les vaisseaux, les objets, les missions, les lieux, le lore, les actus et l’état des serveurs.
 
 Tu peux aussi importer une carte de personnage SillyTavern.
 
 ![Écran Personnages avec la personnalité d’une IA de bord](docs/liraos-personnages.png)
 
-> LiraOS ne lit pas ta partie et n’envoie aucune commande au jeu. Les données UEX viennent d’un site communautaire. Pour voir ta vitesse, tes boucliers ou ton carburant en direct, utilise [Lira Deck](https://github.com/Anthanaab/LiraDeck).
+> LiraOS ne lit pas ta partie et n’envoie aucune commande au jeu. Les données UEX et celles du [Star Citizen Wiki](https://api.star-citizen.wiki) viennent de sites communautaires. LiraOS est un projet de fan, sans lien avec Cloud Imperium. Pour voir ta vitesse, tes boucliers ou ton carburant en direct, utilise [Lira Deck](https://github.com/Anthanaab/LiraDeck).
 
 ## Démarrer
 

@@ -2,6 +2,7 @@
 // Deux sources : les outils UEX intégrés et les outils HTTP personnalisés.
 
 import * as uex from './uex.js'
+import * as starCitizen from './starcitizen.js'
 import { starFleet } from './starfleet.js'
 import * as spotify from './spotify.js'
 import * as hue from './hue.js'
@@ -227,6 +228,75 @@ function uexTools(settings) {
       },
       execute: (args) => uex.tradeRoutes(args, apiKey)
     }
+  ]
+}
+
+// ---- Outils Star Citizen (Star Citizen Wiki, actus et état des serveurs) ----
+function starCitizenTools(lang) {
+  const text = (description) => ({ type: 'string', description })
+  const tool = (name, description, properties, run, required = []) => ({
+    name,
+    description,
+    parameters: { type: 'object', properties, required },
+    execute: (args) => run(args, lang)
+  })
+  return [
+    tool(
+      'sc_ship',
+      "Fiche d'un vaisseau ou véhicule Star Citizen : rôle, équipage, cargo, dimensions, vitesse, bouclier, armes, prix et lieux d'achat ou de location en jeu. Pour comparer, appelle-le une fois par vaisseau. Si le nom est vague (« Cutlass »), précise le modèle choisi et cite `other_models`. Le Wiki peut être en retard sur le jeu : `game_version` donne sa version.",
+      { name: text('Nom du modèle, ex. "Cutlass Black".') },
+      starCitizen.ship,
+      ['name']
+    ),
+    tool(
+      'sc_item',
+      "Fiche d'un objet Star Citizen (arme, armure, composant de vaisseau, équipement) : taille, grade, description et lieux d'achat en jeu.",
+      { name: text('Nom de l\'objet en anglais, ex. "Omnisky III".') },
+      starCitizen.item,
+      ['name']
+    ),
+    tool(
+      'sc_missions',
+      'Missions de Star Citizen : donneur, récompense, légalité, combat et systèmes. Tous les critères sont facultatifs.',
+      {
+        query: text('Mot anglais à chercher dans le titre ou la description.'),
+        system: { type: 'string', enum: ['Stanton', 'Pyro', 'Nyx'], description: 'Système stellaire.' },
+        type: {
+          type: 'string',
+          enum: ['Bounty Hunter', 'Hauling', 'Mining', 'Salvage', 'Security', 'Assassination', 'Investigation', 'Recovery', 'Other'],
+          description: 'Type de mission.'
+        },
+        illegal: { type: 'boolean', description: 'true = illégales seulement, false = légales seulement.' },
+        limit: { type: 'number', description: 'Nombre de missions (défaut 8, max 15).' }
+      },
+      starCitizen.missions
+    ),
+    tool(
+      'sc_place',
+      "Fiche d'un lieu de Star Citizen (planète, lune, station, avant-poste, ville) : système, description, services et juridiction. Pour un système entier, préfère sc_lore.",
+      { name: text('Nom du lieu, ex. "Daymar".') },
+      starCitizen.place,
+      ['name']
+    ),
+    tool(
+      'sc_lore',
+      "Article de la Galactapedia officielle sur l'univers de Star Citizen : espèces, entreprises, personnages, histoire, systèmes.",
+      { subject: text('Sujet en anglais, un ou deux mots, ex. "Banu".') },
+      starCitizen.lore,
+      ['subject']
+    ),
+    tool(
+      'sc_news',
+      "Dernières annonces officielles de Star Citizen (Comm-Link). Résume-les dans la langue de l'utilisateur.",
+      { limit: { type: 'number', description: "Nombre d'annonces (défaut 5, max 10)." } },
+      starCitizen.news
+    ),
+    tool(
+      'sc_server_status',
+      'État officiel des serveurs de Star Citizen en ce moment (panne, maintenance) et derniers incidents.',
+      {},
+      starCitizen.serverStatus
+    )
   ]
 }
 
@@ -466,6 +536,7 @@ function imageTool(settings, onImage) {
 export function buildTools(settings, { onImage } = {}) {
   const list = []
   if (settings.uex?.enabled) list.push(...uexTools(settings))
+  if (settings.starCitizenWiki?.enabled) list.push(...starCitizenTools(settings.language))
   if (settings.starFleet?.enabled && settings.starFleet?.accessToken) list.push(...starFleetTools(settings.starFleet.write))
   if (settings.webSearch?.enabled) list.push(webSearchTool(settings))
   // Outil proposé dès que Spotify est activé : s'il n'est pas connecté, l'outil

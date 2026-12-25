@@ -299,6 +299,33 @@ let service, fleet
     }
     console.log('Micro · essai des réglages avec barre de niveau, touche active depuis une autre page')
 
+    // Star Citizen : une case, un essai avec des sites simulés, puis l’outil proposé à l’IA.
+    await app.evaluate(() => {
+      const real = globalThis.fetch
+      globalThis.fetch = async (url, options) => {
+        const { hostname, pathname } = new URL(url)
+        if (hostname === 'api.star-citizen.wiki') return Response.json({ data: [{ name: 'Carrack', cargo_capacity: 456 }] })
+        if (hostname !== 'status.robertsspaceindustries.com') return real(url, options)
+        if (pathname === '/index.xml') return new Response('<item><title>[Resolved] Live Deployment</title></item>')
+        return Response.json({ summaryStatus: 'operational', systems: [] })
+      }
+    })
+    await click('Réglages')
+    await p.getByRole('button', { name: 'Connexions', exact: true }).click()
+    assert((await p.evaluate(() => window.api.tools.run('sc_ship', { name: 'Carrack' }))).result.error)
+    await p.getByRole('button', { name: /Star Citizen Vaisseaux, objets/ }).click()
+    await p.getByLabel('Activer les outils Star Citizen').check()
+    await p.getByText(/^Sans compte ni clé/).locator('..').getByRole('button', { name: '▶ Tester la connexion' }).click()
+    await p.getByText('✓ Wiki : Carrack, 456 SCU').waitFor()
+    await p.getByText('✓ Serveurs : tout fonctionne').waitFor()
+    assert((await p.evaluate(() => window.api.settings.get())).starCitizenWiki.enabled)
+    if (process.env.LIRA_SHOTS) {
+      await p.getByText('✓ Serveurs : tout fonctionne').scrollIntoViewIfNeeded()
+      await p.screenshot({ path: path.join(process.env.LIRA_SHOTS, 'star-citizen.png') })
+    }
+    console.log('Star Citizen · activé d’un clic, fiche et état des serveurs lus')
+    await click('Chat')
+
     // Star Fleet : connexion à un serveur simulé, lecture de la flotte, jeton chiffré, déconnexion.
     const fleetCalls = []
     fleet = require('node:http').createServer(async (req, res) => {

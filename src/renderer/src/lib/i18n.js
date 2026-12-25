@@ -362,6 +362,26 @@ export const EN = {
   '✓ Connecté — {n} entité(s)': '✓ Connected — {n} entity(ies)',
   "toute seule. Elle peut allumer/éteindre des appareils, régler des lampes, activer des scènes (« mode cinéma »), et piloter tout ce que ton Home Assistant expose. Elle liste tes appareils elle-même si besoin.":
     'tool on its own. It can turn devices on/off, adjust lights, activate scenes ("movie mode"), and control anything your Home Assistant exposes. It lists your devices itself if needed.',
+  // Star Citizen (Wiki, actus, état des serveurs)
+  'Vaisseaux, objets, missions, lieux, lore, actus et état des serveurs.':
+    'Ships, items, missions, places, lore, news and server status.',
+  'Activer les outils Star Citizen': 'Enable Star Citizen tools',
+  'Sans compte ni clé. Demande par exemple « Compare le Cutlass Black et le Freelancer », « Quelles missions il y a dans Pyro ? », « Les serveurs sont en panne ? » ou « Quoi de neuf sur Star Citizen ? ».':
+    'No account or key needed. Ask for example "Compare the Cutlass Black and the Freelancer", "What missions are there in Pyro?", "Are the servers down?" or "What\'s new in Star Citizen?".',
+  '{site} ne répond pas. Réessaie plus tard.': '{site} is not responding. Try again later.',
+  '{site} : trop de demandes. Réessaie dans une minute.': '{site}: too many requests. Try again in a minute.',
+  '{site} : erreur HTTP {status}.': '{site}: HTTP error {status}.',
+  'La page d’état de RSI': 'The RSI status page',
+  '✓ Wiki : {name}, {scu} SCU': '✓ Wiki: {name}, {scu} SCU',
+  '✓ Serveurs : {state}': '✓ Servers: {state}',
+  'tout fonctionne': 'all working',
+  'annonce en cours': 'notice posted',
+  perturbés: 'disrupted',
+  'en panne': 'down',
+  'Données :': 'Data:',
+  et: 'and',
+  'LiraOS est un projet de fan, sans lien avec Cloud Imperium. Ta recherche est envoyée à ces sites, puis leur réponse à l’IA choisie dans LiraOS.':
+    'LiraOS is a fan project, not affiliated with Cloud Imperium. Your search is sent to these sites, then their answer to the AI chosen in LiraOS.',
   // Star Fleet
   'La flotte de ta corporation Star Citizen, avec les prix et routes UEX.':
     "Your Star Citizen corporation's fleet, with UEX prices and trade routes.",
@@ -852,7 +872,10 @@ const MESSAGE_TEMPLATES = [
   '{reason} Aucune voix locale compatible.',
   '{reason} Lecture locale avec {voice}.',
   'Lecture locale avec {voice}.',
-  'Transcription refusée (HTTP {status}). Vérifie Réglages → Micro.'
+  'Transcription refusée (HTTP {status}). Vérifie Réglages → Micro.',
+  '{site} ne répond pas. Réessaie plus tard.',
+  '{site} : trop de demandes. Réessaie dans une minute.',
+  '{site} : erreur HTTP {status}.'
 ].map((key) => {
   const names = []
   const source = key

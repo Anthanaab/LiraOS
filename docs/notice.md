@@ -8,6 +8,8 @@ LiraOS est un assistant personnel gratuit. Les services externes facultatifs (mo
 
 LiraOS ne lit pas la télémétrie du jeu et ne lui envoie aucune commande.
 
+**Star Citizen** (facultatif) consulte le [Star Citizen Wiki](https://api.star-citizen.wiki), un site communautaire, et la [page d’état de RSI](https://status.robertsspaceindustries.com). Ces sites reçoivent le mot cherché et ton adresse IP, puis leur réponse est envoyée au fournisseur de conversation que tu as choisi. LiraOS est un projet de fan, sans lien avec Cloud Imperium.
+
 **Star Fleet** (facultatif) relie LiraOS à l’outil de gestion de flotte de ta corporation, à l’adresse que tu saisis. À la connexion, tu choisis entre la lecture seule et les changements dans ton hangar et tes routes (ajouter, modifier, retirer). LiraOS affiche chaque changement et attend ta confirmation avant de l’envoyer. Une suppression est définitive. Il ne touche ni aux données des autres membres ni à la gestion de la corporation. Ton mot de passe part une fois vers ce serveur et n’est pas enregistré, la session est chiffrée avec les autres clés. Quand l’IA consulte Star Fleet, les vaisseaux, les pseudos des membres et les routes lus sont envoyés au fournisseur de conversation que tu as choisi. Les liens d’invitation, les e-mails et l’identité des membres masqués ne lui sont pas transmis.
 
 Si tu as utilisé LiraOS 0.1.67 ou une version antérieure, des fichiers devenus inutiles peuvent rester dans son dossier de données : `lira-screens.json`, `lira-flight-log.json` et `sc-telemetry.bin` (phrase de télémétrie chiffrée par Windows, si tu l’avais mémorisée). Tu peux les supprimer, LiraOS fermé.

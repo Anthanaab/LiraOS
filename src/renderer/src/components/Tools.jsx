@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useDraft, ScreenShell, SaveBar, Section, Collapsible, Field } from './settingsUI.jsx'
 import { useT } from '../lib/i18n.js'
+import StarCitizen from './StarCitizen.jsx'
 import StarFleet from './StarFleet.jsx'
 
 // Listes par défaut (si on ne charge pas depuis le backend SD en direct).
@@ -461,6 +462,8 @@ export default function Tools({ settings, onSave, embedded }) {
           {t('toute seule. Elle peut allumer/éteindre des appareils, régler des lampes, activer des scènes (« mode cinéma »), et piloter tout ce que ton Home Assistant expose. Elle liste tes appareils elle-même si besoin.')}
         </p>
       </Collapsible>
+
+      <StarCitizen draft={draft} set={set} save={save} />
 
       <StarFleet draft={draft} set={set} save={save} />
 

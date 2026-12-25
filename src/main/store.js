@@ -156,6 +156,10 @@ const DEFAULT_SETTINGS = {
     enabled: false,
     apiKey: ''
   },
+  // Star Citizen Wiki, actus et état des serveurs : ni compte ni clé.
+  starCitizenWiki: {
+    enabled: false
+  },
   // Star Fleet : flotte et commerce de la corporation. Les changements sont facultatifs.
   starFleet: {
     enabled: false,
@@ -276,6 +280,7 @@ export function getSettings() {
     voice: { ...DEFAULT_SETTINGS.voice, ...(stored.voice || {}) },
     stt: { ...DEFAULT_SETTINGS.stt, ...(stored.stt || {}) },
     uex: { ...DEFAULT_SETTINGS.uex, ...(stored.uex || {}) },
+    starCitizenWiki: { ...DEFAULT_SETTINGS.starCitizenWiki, ...(stored.starCitizenWiki || {}) },
     starFleet: { ...DEFAULT_SETTINGS.starFleet, ...(stored.starFleet || {}) },
     webSearch: { ...DEFAULT_SETTINGS.webSearch, ...(stored.webSearch || {}) },
     spotify: { ...DEFAULT_SETTINGS.spotify, ...(stored.spotify || {}) },

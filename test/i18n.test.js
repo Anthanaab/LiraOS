@@ -76,7 +76,7 @@ test('Aucun texte français des écrans principaux n’échappe à la traduction
   const files = [
     ...screens.map((name) => 'renderer/src/' + name + '.jsx'),
     'renderer/src/lib/dictation.js', 'renderer/src/lib/speech.js',
-    'renderer/src/components/StarFleet.jsx', 'main/starfleet-client.js',
+    'renderer/src/components/StarCitizen.jsx', 'renderer/src/components/StarFleet.jsx', 'main/starfleet-client.js',
     'main/stt-cloud.js', 'main/tts.js'
   ]
   const missing = []
@@ -92,6 +92,7 @@ test('Aucun texte français des écrans principaux n’échappe à la traduction
 
 test('Les messages reçus avec des valeurs sont traduits', () => {
   const en = makeT('en')
+  assert.equal(en.message('La page d’état de RSI ne répond pas. Réessaie plus tard.'), 'The RSI status page is not responding. Try again later.')
   assert.equal(
     en.message('Edge TTS a refusé la connexion (403). Réessaie dans une minute. Lecture locale avec Hortense.'),
     'Edge TTS refused the connection (403). Try again in a minute. Played locally with Hortense.'
