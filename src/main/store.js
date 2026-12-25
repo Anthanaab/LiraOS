@@ -129,7 +129,8 @@ const DEFAULT_SETTINGS = {
   chatBackgroundDim: 70, // voile sombre par-dessus le fond, en % (lisibilité)
   autoOpenCharPanel: true, // ouvre le panneau du perso quand une réponse arrive
   voice: {
-    engine: 'edge', // edge | windows
+    engine: 'edge', // edge | windows | ship
+    shipVoice: 'ordinateur', // voix de vaisseau, voir shared/shipVoice.js
     windowsVoice: '',
     windowsRate: 1,
     enabled: false, // lecture auto des réponses
@@ -262,6 +263,7 @@ const PERSONA_DEFAULTS = {
   live2dModel: '', // chemin absolu d'un modèle Live2D (.model3.json) — prioritaire sur l'image
   live2dScale: 1, // facteur d'échelle d'affichage du modèle Live2D
   voiceName: '',
+  shipVoice: '', // vide = voix de vaisseau globale
   imagePositive: '', // ajout au prompt SD pour ce perso (ex. <lora:perso:0.8>, traits)
   imageNegative: '', // ajout au prompt négatif SD pour ce perso
   // Paramètres de génération PROPRES à ce perso (curseurs). Neutres par défaut.

@@ -77,6 +77,7 @@ test('Aucun texte français des écrans principaux n’échappe à la traduction
     ...screens.map((name) => 'renderer/src/' + name + '.jsx'),
     'renderer/src/lib/dictation.js', 'renderer/src/lib/speech.js',
     'renderer/src/components/StarCitizen.jsx', 'renderer/src/components/StarFleet.jsx', 'main/starfleet-client.js',
+    'renderer/src/components/ShipVoice.jsx', 'main/shipVoice.js',
     'main/stt-cloud.js', 'main/tts.js'
   ]
   const missing = []

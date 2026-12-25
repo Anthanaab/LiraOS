@@ -1,4 +1,5 @@
 import WindowsVoice from './WindowsVoice.jsx'
+import { ShipVoiceChoice } from './ShipVoice.jsx'
 import { useState } from 'react'
 import { useDraft, ScreenShell, SaveBar, Section, Collapsible, Field, AvatarRow, Slider } from './settingsUI.jsx'
 import { EMOTIONS } from '../lib/expressions.js'
@@ -382,6 +383,9 @@ export default function Personas({ settings, onSave, tabs }) {
           {draft.voice.engine === 'windows' ? (
             <WindowsVoice persona language={draft.language} value={persona.windowsVoice}
               onChange={(value) => set(`personas.${pIdx}.windowsVoice`, value)} />
+          ) : draft.voice.engine === 'ship' ? (
+            <ShipVoiceChoice persona value={persona.shipVoice}
+              onChange={(value) => set(`personas.${pIdx}.shipVoice`, value)} />
           ) : voices.length ? (
             <select
               value={persona.voiceName}

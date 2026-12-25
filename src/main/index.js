@@ -1,6 +1,6 @@
 import { micShortcut } from './microphone.js'
 import { canOpenPath, voiceActionAllowed } from './commands.js'
-import { app, shell, BrowserWindow, ipcMain, dialog, session, globalShortcut, Menu, protocol, net } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, dialog, session, globalShortcut, Menu, protocol, net, utilityProcess } from 'electron'
 import { pathToFileURL } from 'url'
 import { join, extname } from 'path'
 import { readFileSync, existsSync, writeFileSync } from 'fs'
@@ -21,6 +21,8 @@ import {
 } from './store.js'
 import { streamChat, listModels } from './llm.js'
 import { listVoices, synthesize, cleanForSpeech } from './tts.js'
+import { createShipVoice } from './shipVoice.js'
+import { model as shipModel } from './shipModel.js'
 import { buildTools } from './tools.js'
 import { verifyKey } from './uex.js'
 import { starFleet } from './starfleet.js'
@@ -237,13 +239,53 @@ ipcMain.handle('tts:voices', async () => {
   }
 })
 
+// Voix de vaisseau : calculées sur ce PC dans un processus séparé.
+let shipVoice
+function ship() {
+  return (shipVoice ??= createShipVoice({
+    root: join(app.getPath('userData'), 'voix-vaisseau'),
+    model: shipModel,
+    fork: () => utilityProcess.fork(join(import.meta.dirname, 'shipWorker.js'), [], { serviceName: 'Voix de vaisseau' }),
+    fetcher: (url, options) => net.fetch(url, options),
+    notify: (status) => mainWindow?.webContents.send('tts:ship-status', status)
+  }))
+}
+ipcMain.handle('tts:ship-status', () => ship().status())
+ipcMain.handle('tts:ship-install', async () => {
+  try {
+    await ship().install()
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: err.message || String(err) }
+  }
+})
+ipcMain.handle('tts:ship-remove', async () => {
+  try {
+    await ship().remove()
+    return { ok: true }
+  } catch {
+    return { ok: false, error: 'Suppression des voix impossible. Ferme LiraOS, puis réessaie.' }
+  }
+})
+ipcMain.on('tts:ship-abort', () => ship().abort())
+ipcMain.on('tts:ship-warm', () => ship().warm(getSettings().language))
+ipcMain.on('tts:ship-cancel', () => ship().cancel())
+
 ipcMain.handle('tts:speak', async (_e, { text, voice }) => {
   let spoken
   try {
     // Nettoie le Markdown sauf si l'utilisateur l'a désactivé dans les réglages.
     const { voice: voiceSettings } = getSettings()
-    if (voiceSettings.engine === 'windows' || typeof voice === 'object')
-      return { ok: false, error: 'Synthèse Windows locale activée. Edge TTS est désactivé.' }
+    if (voice?.engine === 'ship') {
+      const sound = await ship().speak(
+        voiceSettings.cleanMarkdown === false ? text : cleanForSpeech(text),
+        voice.name,
+        voice.language
+      )
+      return { ok: true, dataUrl: `data:audio/wav;base64,${sound.toString('base64')}` }
+    }
+    if (voiceSettings.engine !== 'edge' || typeof voice === 'object')
+      return { ok: false, error: 'Voix calculée sur ce PC. Edge TTS est désactivé.' }
     spoken = voiceSettings.cleanMarkdown === false ? text : cleanForSpeech(text)
     if (!spoken || !spoken.trim()) return { ok: false, error: 'Texte vide après nettoyage.' }
     const buf = await synthesize(spoken, voice)
@@ -890,6 +932,8 @@ app.whenReady().then(() => {
 })
 
 app.on('will-quit', () => {
+  shipVoice?.abort()
+  shipVoice?.stop()
   micListener?.dispose()
   if (globalKeyHeartbeat) clearInterval(globalKeyHeartbeat)
   globalShortcut.unregisterAll()

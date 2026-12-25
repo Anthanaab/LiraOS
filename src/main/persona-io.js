@@ -1,5 +1,6 @@
 import { dialog } from 'electron'
 import { readFileSync, writeFileSync } from 'fs'
+import { shipVoices } from '../shared/shipVoice.js'
 
 // Export / import de personas. Supporte le format LiraOS (JSON) et l'import de
 // cartes SillyTavern (JSON V1/V2/V3, et PNG avec données embarquées).
@@ -21,7 +22,8 @@ export async function exportPersona(win, persona) {
       firstMessage: persona.firstMessage || '',
       lore: persona.lore || '',
       loreEntries: persona.loreEntries || [],
-      voiceName: persona.voiceName || ''
+      voiceName: persona.voiceName || '',
+      shipVoice: persona.shipVoice || ''
     }
     writeFileSync(res.filePath, JSON.stringify(data, null, 2), 'utf-8')
     return { ok: true }
@@ -42,7 +44,8 @@ function normalizeLiraOS(d) {
     firstMessage: d.firstMessage || '',
     lore: d.lore || '',
     loreEntries: Array.isArray(d.loreEntries) ? d.loreEntries : [],
-    voiceName: d.voiceName || ''
+    voiceName: d.voiceName || '',
+    shipVoice: Object.hasOwn(shipVoices, d.shipVoice) ? d.shipVoice : ''
   }
 }
 

@@ -16,11 +16,13 @@ Si tu as utilisé LiraOS 0.1.67 ou une version antérieure, des fichiers devenus
 
 ## Voix et micro
 
-Dans **Réglages → Voix**, **Windows** lit le chat sur le PC. Seules les voix signalées comme locales sont sélectionnables. En cas d’indisponibilité, Lira ne bascule pas vers Edge. Avec **Edge TTS**, Microsoft reçoit les textes lus et le nom de la voix. En cas de refus HTTP 403, Lira suspend les demandes de synthèse pendant une minute et peut lire le texte avec une voix locale de même langue.
+Dans **Réglages → Voix**, **Windows** lit le chat sur le PC. Seules les voix signalées comme locales sont sélectionnables. En cas d’indisponibilité, Lira ne bascule pas vers Edge. **Voix de vaisseau** calcule la voix sur ton PC, en français ou en anglais. Elle demande un seul téléchargement de 132 Mo depuis GitHub (175 Mo sur le disque), supprimable au même endroit. Le texte lu ne quitte pas ton PC. Avec **Edge TTS**, Microsoft reçoit les textes lus et le nom de la voix. En cas de refus HTTP 403, Lira suspend les demandes de synthèse pendant une minute et peut lire le texte avec une voix locale de même langue.
 
 **Réglages → Micro** détermine le service, le modèle et la langue de la dictée. Lira ne transcrit pas la voix sur le PC. Aucun service n’est choisi à ta place. Avec Groq, OpenAI, OpenRouter ou un service personnalisé, chaque prise est envoyée à ce service. OpenRouter utilise un modèle audio pour cette transcription. Annuler une prise déjà transmise ne retire pas l’audio envoyé. Ne dicte aucun secret.
 
 Pour changer la touche micro, ouvre **Réglages → Micro → Modifier** et presse ta combinaison. Vérifie que le raccourci est indiqué comme actif. Sous Windows, LiraOS lit directement l’état de cette touche et de ses modificateurs, car un jeu peut couper les raccourcis globaux. Aucune autre touche n’est lue et aucun journal n’est enregistré. Depuis une autre page, la touche ouvre le Chat et lance l’écoute, sauf pendant que tu écris dans LiraOS. Si tu lances ton jeu en administrateur, lance aussi LiraOS en administrateur. Pour vérifier l’ensemble, choisis le **Micro utilisé**, appuie sur ta touche dans **Réglages → Micro** et parle : la barre montre ton niveau, puis le texte reconnu ou la raison de l’échec s’affiche. Cet essai n’envoie rien à l’IA.
+
+Composants des voix de vaisseau : modèle [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M) et moteur [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (licence Apache 2.0), prononciation par [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (licence GPL v3, code source à cette adresse). La voix française du modèle vient du corpus SIWIS (licence CC BY 4.0).
 
 ## Commandes du chat
 

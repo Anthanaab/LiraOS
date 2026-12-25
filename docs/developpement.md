@@ -1,7 +1,7 @@
 # Développer et publier LiraOS
 
 Electron + electron-vite · React 18 + Tailwind · electron-updater (mises à jour auto) ·
-PIXI.js + Cubism (Live2D) · transcription en ligne / synthèse Windows ou Edge TTS (voix).
+PIXI.js + Cubism (Live2D) · transcription en ligne / synthèse Windows, Edge TTS ou Kokoro par sherpa-onnx (voix).
 
 ## Démarrage local
 
@@ -16,6 +16,8 @@ et ne fait pas partie du code libre du dépôt.
 Lance `node --test` puis `npm run build` avant de proposer tes changements.
 
 Pour tester l’application, utilise une session graphique et lance `node scripts/check-app.cjs` après `npm ci`, la restauration de Live2D et `npm run build`. Le workflow Windows lance ce parcours à chaque push et pull request. Un échec bloque la publication. Le test utilise un profil temporaire, un micro synthétique, un serveur de transcription sur la boucle locale et des réponses simulées à la place du fournisseur de conversation. Il vérifie la migration des anciens réglages, les voix Windows et Edge, la dictée, les commandes du chat et la réponse gardée en changeant d’écran. Sur Windows, vérifie aussi la liste réelle des voix et le maintien physique du raccourci micro. Koffi sert uniquement à lire l’état de cette touche pendant un maintien.
+
+`node scripts/check-voice.cjs` télécharge le vrai modèle des voix de vaisseau et les fait parler. Il se lance à part, car il utilise Internet. sherpa-onnx reste en 1.12.26 : à partir de la 2.0, il ne lit plus le français avec ce modèle, faute d’eSpeak NG.
 
 - Développer sur `dev`, vérifier les tests et la compilation Windows, puis intégrer sur `main`.
 - Avant chaque nouvelle version, rédiger `docs/nouveautes.md`, repris comme notes de version, et mettre à jour le numéro dans package.json et package-lock.json

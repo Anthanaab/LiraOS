@@ -127,7 +127,20 @@ const api = {
   },
   tts: {
     voices: () => ipcRenderer.invoke('tts:voices'),
-    speak: (text, voice) => ipcRenderer.invoke('tts:speak', { text, voice })
+    speak: (text, voice) => ipcRenderer.invoke('tts:speak', { text, voice }),
+    ship: {
+      status: () => ipcRenderer.invoke('tts:ship-status'),
+      install: () => ipcRenderer.invoke('tts:ship-install'),
+      remove: () => ipcRenderer.invoke('tts:ship-remove'),
+      abort: () => ipcRenderer.send('tts:ship-abort'),
+      warm: () => ipcRenderer.send('tts:ship-warm'),
+      cancel: () => ipcRenderer.send('tts:ship-cancel'),
+      onStatus: (cb) => {
+        const fn = (_e, status) => cb(status)
+        ipcRenderer.on('tts:ship-status', fn)
+        return () => ipcRenderer.removeListener('tts:ship-status', fn)
+      }
+    }
   },
   chat: {
     send: (messages, opts) => ipcRenderer.send('chat:send', messages, opts),

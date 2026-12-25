@@ -24,7 +24,7 @@ Ce sont deux applications gratuites et indépendantes. Tu peux installer l’une
 ## Ce que fait LiraOS
 
 - **Discuter** : choisis Ollama sur ton PC, OpenRouter, Anthropic ou OpenAI. Tes conversations sont enregistrées sur ton PC.
-- **Parler et écouter** : dicte tes messages avec un raccourci micro et écoute les réponses avec les voix Windows ou Edge TTS.
+- **Parler et écouter** : dicte tes messages avec un raccourci micro et écoute les réponses avec quatre voix de vaisseau calculées sur ton PC, les voix Windows ou Edge TTS.
 - **Créer des personnages** : chacun a sa personnalité, sa voix, ses expressions, son avatar en image ou en Live2D et ses propres conversations.
 - **Agir** : Spotify, Philips Hue, Home Assistant, recherche web, génération d’images ou ta propre API HTTP.
 - **Gagner du temps** : associe un mot-clé à un message, un outil, une application ou une adresse. Tape `/help` dans le chat pour voir les commandes écrites.

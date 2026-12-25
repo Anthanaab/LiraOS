@@ -1,6 +1,7 @@
 import { Children, useState, useEffect, useRef } from 'react'
 import { SettingsPage, useDraft, SaveBar, Field, AvatarRow } from './settingsUI.jsx'
 import WindowsVoice from './WindowsVoice.jsx'
+import { ShipVoiceChoice, ShipVoiceSetup, useShipVoice } from './ShipVoice.jsx'
 import Tools from './Tools.jsx'
 import Advanced from './Advanced.jsx'
 import { speak, stopSpeech, voiceChoice } from '../lib/speech.js'
@@ -243,7 +244,10 @@ export default function Settings({ settings, onSave, initial='model' }) {
   }
 
   const windows = draft.voice.engine === 'windows'
-  const saveBeforeEdge = !windows && settings.voice.engine === 'windows'
+  const ship = draft.voice.engine === 'ship'
+  const edge = !windows && !ship
+  const saveBeforeEdge = edge && settings.voice.engine !== 'edge'
+  const shipState = useShipVoice()
   const provider = PROVIDERS.find((p) => p.id === draft.provider)
 
   return (
@@ -428,6 +432,7 @@ export default function Settings({ settings, onSave, initial='model' }) {
               setVoicesError(null)
               setPreviewNote('')
             }}>
+            <option value="ship">{t('Voix de vaisseau · calculées sur ce PC')}</option>
             <option value="windows">{t('Windows · voix installées sur ce PC')}</option>
             <option value="edge">{t('Microsoft Edge TTS · en ligne')}</option>
           </select>
@@ -437,6 +442,9 @@ export default function Settings({ settings, onSave, initial='model' }) {
             {windows ? (
               <WindowsVoice value={draft.voice.windowsVoice} language={draft.language}
                 onChange={(value) => { set('voice.windowsVoice', value); setPreviewNote(''); setVoicesError(null) }} />
+            ) : ship ? (
+              <ShipVoiceChoice value={draft.voice.shipVoice}
+                onChange={(value) => { stopSpeech(); set('voice.shipVoice', value); setPreviewNote(''); setVoicesError(null) }} />
             ) : voices.length ? (
               <select
                 value={draft.voice.name}
@@ -457,10 +465,11 @@ export default function Settings({ settings, onSave, initial='model' }) {
                 className="input flex-1"
               />
             )}
-            {!windows && <button type="button" onClick={loadVoices} disabled={loadingVoices} className="persona-btn disabled:opacity-40">
+            {edge && <button type="button" onClick={loadVoices} disabled={loadingVoices} className="persona-btn disabled:opacity-40">
               {loadingVoices ? '…' : t('Charger les voix')}
             </button>}
           </div>
+          {ship && <ShipVoiceSetup {...shipState} />}
           {windows && (
             <label className="flex items-center gap-3 pt-3 pb-1">
               {t('Débit de la voix Windows')}
@@ -475,7 +484,7 @@ export default function Settings({ settings, onSave, initial='model' }) {
               value={sample} onChange={(e) => { setSample(e.target.value); setPreviewNote(''); setVoicesError(null) }}>
               {Object.entries(samples).map(([id,line]) => <option key={id} value={id}>{line}</option>)}
             </select>
-            <button type="button" onClick={testVoice} disabled={testingVoice || saveBeforeEdge} className="persona-btn disabled:opacity-40">
+            <button type="button" onClick={testVoice} disabled={testingVoice || saveBeforeEdge || (ship && !shipState.status?.installed)} className="persona-btn disabled:opacity-40">
               {testingVoice ? '…' : t('▶ Tester')}
             </button>
           </div>
@@ -483,7 +492,9 @@ export default function Settings({ settings, onSave, initial='model' }) {
           {voicesError && <p role="alert" className="mt-1 text-sm text-red-300">{t.message(voicesError)}</p>}
           {!voicesError && previewNote && <p role="status" className="mt-1 text-sm text-lira-accent">{t.message(previewNote)}</p>}
           <p className="mt-1 text-xs text-lira-muted">
-            {windows
+            {ship
+              ? t('Le texte lu reste sur ce PC. La voix suit la langue de l’application, en français ou en anglais.')
+              : windows
               ? t('Le chat et les répliques du personnage sont lus sur ce PC, sans Edge TTS. Le micro et le modèle de chat gardent leurs propres réglages.')
               : t('Edge TTS reçoit le texte à lire. En cas d’échec, Lira cherche une voix locale de la même langue sur ce PC.')}
           </p>
@@ -496,7 +507,7 @@ export default function Settings({ settings, onSave, initial='model' }) {
       {/* Micro / dictée (STT) */}
       <SettingsPage tab="mic" title={t('Micro')} subtitle={t('Parle à ton IA. Un service en ligne transcrit ta voix.')}>
         <MicChoice value={draft.stt.device} onChange={(value) => set('stt.device', value)} />
-        <MicTest stt={draft.stt} voice={draft.voice.name} edge={!windows && settings.voice.engine !== 'windows'} capturing={capturingGlobal} />
+        <MicTest stt={draft.stt} voice={draft.voice.name} edge={edge && settings.voice.engine === 'edge'} capturing={capturingGlobal} />
         <Field label={t('Mode du micro')}>
           <select className="input h-11" aria-label={t('Mode du micro')} value={draft.stt.hold ? 'hold' : 'toggle'} onChange={e => set('stt.hold', e.target.value === 'hold')}>
             <option value="toggle">{t('Bascule · appuyer pour démarrer puis pour terminer')}</option>

@@ -1,4 +1,5 @@
 import { cleanForSpeech } from '../../../shared/cleanForSpeech.js'
+import { shipVoice } from '../../../shared/shipVoice.js'
 
 export function voiceChoice(settings, persona) {
   const voice = settings.voice
@@ -8,6 +9,13 @@ export function voiceChoice(settings, persona) {
       rate: Number.isFinite(voice.windowsRate) ? Math.max(0.75, Math.min(1.25, voice.windowsRate)) : 1,
       name: persona?.windowsVoice || voice.windowsVoice || '',
       language: settings.language === 'en' ? 'en-US' : 'fr-FR',
+      clean: voice.cleanMarkdown !== false
+    }
+  if (voice?.engine === 'ship')
+    return {
+      engine: 'ship',
+      name: shipVoice(persona?.shipVoice || voice.shipVoice),
+      language: settings.language === 'en' ? 'en' : 'fr',
       clean: voice.cleanMarkdown !== false
     }
   return persona?.voiceName || voice?.name
@@ -138,12 +146,12 @@ export async function prepareSpeech(text, voice) {
   }
   const res = await window.api.tts.speak(text, voice)
   if (res?.ok && res.dataUrl) return res.dataUrl
-  if (res?.fallbackText) {
+  if (res?.fallbackText && voice?.engine !== 'ship') {
     const local = await localVoice(voice)
     if (local) return { text: res.fallbackText, voice: local, reason: res.error }
   }
   throw Error(
-    (res?.error || 'Lecture indisponible.') + (res?.fallbackText ? ' Aucune voix locale compatible.' : '')
+    (res?.error || 'Lecture indisponible.') + (res?.fallbackText && voice?.engine !== 'ship' ? ' Aucune voix locale compatible.' : '')
   )
 }
 
@@ -182,6 +190,7 @@ function playLocal(clip) {
 
 // Lecture ponctuelle d'un texte complet.
 export async function speak(text, voice) {
+  if (voice?.engine === 'ship') return speakShip(text, voice)
   stopSpeech()
   const id = generation
   const clip = await prepareSpeech(text, voice)
@@ -191,6 +200,17 @@ export async function speak(text, voice) {
     return typeof clip === 'string'
       ? 'Lecture avec Edge TTS.'
       : (clip.reason ? clip.reason + ' ' : '') + 'Lecture locale avec ' + clip.voice.name + '.'
+}
+
+// Voix de vaisseau : phrase par phrase, pour ne pas attendre le calcul du texte entier.
+async function speakShip(text, voice) {
+  const stream = startStream(voice)
+  stream.push(voice.clean ? cleanForSpeech(text) : text)
+  stream.flush()
+  await stream.reading
+  if (stream.cancelled) return
+  if (!stream.played) throw stream.failure || Error('Texte vide après nettoyage.')
+  return 'Lecture sur ce PC.'
 }
 
 export function playPrepared(dataUrl) {
@@ -222,6 +242,10 @@ class SpeechStream {
     this.draining = false
     this.cancelled = false
     this.current = null
+    this.played = 0
+    this.failure = null // première erreur, si aucune phrase n’a pu être lue
+    this.reading = null
+    if (voice?.engine === 'ship') window.api.tts.ship.warm()
   }
 
   push(textDelta) {
@@ -248,16 +272,21 @@ class SpeechStream {
 
   _enqueue(text) {
     if (this.cancelled) return
-    this.queue.push(prepareSpeech(text, this.voice).catch(() => null))
-    this._drain()
+    this.queue.push(
+      prepareSpeech(text, this.voice).catch((error) => {
+        this.failure ??= error
+        return null
+      })
+    )
+    if (!this.draining) this.reading = this._drain()
   }
 
   async _drain() {
-    if (this.draining) return
     this.draining = true
     while (this.queue.length) {
       const res = await this.queue.shift()
       if (this.cancelled) break
+      if (res) this.played++
       if (typeof res === 'string') await this._play(res)
       else if (res) await playLocal(res).catch(() => {})
     }
@@ -282,6 +311,7 @@ class SpeechStream {
 
   cancel() {
     this.cancelled = true
+    if (this.voice?.engine === 'ship') window.api.tts.ship.cancel()
     if (this === activeStream) localReading?.cancel()
     this.queue = []
     if (this.current) {
