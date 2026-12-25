@@ -1,9 +1,9 @@
-## Micro
+## Star Fleet
 
-- **Touche micro en jeu** : ta touche répond même quand un jeu coupe les raccourcis de Windows, ou quand tu maintiens Maj ou Ctrl. Si tu lances ton jeu en administrateur, lance aussi LiraOS en administrateur.
-- **Depuis toutes les pages** : la touche ouvre le Chat et lance l’écoute, sauf pendant que tu écris dans LiraOS.
-- **Choix du micro** : sélectionne le micro à utiliser dans **Réglages → Micro**.
-- **Essai du micro** : au même endroit, appuie sur ta touche et parle. Une barre montre si ta voix est captée, puis le texte reconnu ou la raison de l’échec s’affiche.
-- **Silence** : si le micro ne capte aucune voix, LiraOS te le dit et n’envoie rien au service de transcription.
+- **Ta corporation dans LiraOS** : si ta corporation Star Citizen utilise Star Fleet, connecte-le dans **Réglages → Connexions**. Demande l’adresse à la personne qui le gère.
+- **Pose tes questions** : « Qui a un Hercules dans la corpo ? », « Où vendre ma Laranite ? » ou « Quelle est la meilleure route pour 696 SCU ? ».
+- **UEX déjà intégré** : pas besoin d’activer l’outil UEX Corp en plus. Il reste utile seulement pour l’équipage, les dimensions et la plateforme d’atterrissage des vaisseaux.
+- **Ajouts confirmés** : l’IA peut ajouter un vaisseau à ton hangar ou enregistrer une route. LiraOS te montre chaque ajout et n’envoie rien sans ton clic. À la connexion, tu peux aussi choisir la lecture seule.
+- **Confidentialité** : ton mot de passe n’est pas enregistré. Les vaisseaux, les pseudos et les routes lus sont envoyés à l’IA que tu utilises.
 
 [Notice et confidentialité](https://github.com/Anthanaab/LiraOS/blob/main/docs/notice.md)
