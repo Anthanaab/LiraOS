@@ -1,9 +1,9 @@
 name: LiraOS Windows
 on:
   push:
-    branches: [main, dev]
+    branches: [main, dev, claude/project-thread-c4bwjy]
   pull_request:
-    branches: [main, dev]
+    branches: [main, dev, claude/project-thread-c4bwjy]
   workflow_dispatch:
     inputs:
       version:
