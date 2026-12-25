@@ -1,9 +1,14 @@
+## Tes données restent en place
+
+- **Clé API et conversations conservées** : si LiraOS était installé dans `AppData\Roaming`, chaque mise à jour effaçait la clé API, les réglages et les conversations. L’installateur sort maintenant LiraOS de ce dossier et garde tes données. Si tu avais épinglé LiraOS à la barre des tâches, épingle-le de nouveau.
+
+## Star Citizen
+
+- **Nouvelle connexion Star Citizen** : active-la dans **Réglages → Connexions**, sans compte ni clé. Pose ensuite tes questions sur le jeu, les actualités ou l’état des serveurs.
+- **Sources** : les fiches et les actualités viennent du Star Citizen Wiki, un site communautaire, et peuvent avoir du retard sur le jeu. L’état des serveurs vient de la page officielle de RSI.
+
 ## Star Fleet
 
-- **Ta corporation dans LiraOS** : si ta corporation Star Citizen utilise Star Fleet, connecte-le dans **Réglages → Connexions**. Demande l’adresse à la personne qui le gère.
-- **Pose tes questions** : « Qui a un Hercules dans la corpo ? », « Où vendre ma Laranite ? » ou « Quelle est la meilleure route pour 696 SCU ? ».
-- **UEX déjà intégré** : pas besoin d’activer l’outil UEX Corp en plus. Il reste utile seulement pour l’équipage, les dimensions et la plateforme d’atterrissage des vaisseaux.
-- **Ajouts confirmés** : l’IA peut ajouter un vaisseau à ton hangar ou enregistrer une route. LiraOS te montre chaque ajout et n’envoie rien sans ton clic. À la connexion, tu peux aussi choisir la lecture seule.
-- **Confidentialité** : ton mot de passe n’est pas enregistré. Les vaisseaux, les pseudos et les routes lus sont envoyés à l’IA que tu utilises.
+- **Ton hangar et tes routes** : l’IA peut maintenant modifier ou retirer un vaisseau de ton hangar et supprimer une de tes routes. LiraOS te montre chaque changement et n’envoie rien sans ton clic. Une suppression est définitive.
 
 [Notice et confidentialité](https://github.com/Anthanaab/LiraOS/blob/main/docs/notice.md)
