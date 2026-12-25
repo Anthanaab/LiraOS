@@ -41,6 +41,9 @@ jobs:
       - run: node scripts/restore-live2d.mjs
       - run: npm run package:win -- --publish never --x64
       - run: node scripts/check-release.mjs
+      - name: Données conservées à chaque installation
+        timeout-minutes: 5
+        run: node scripts/check-install.mjs
       - name: Touche micro devant une fenêtre de jeu
         timeout-minutes: 2
         run: node scripts/check-mic.mjs
