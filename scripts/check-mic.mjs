@@ -1,8 +1,11 @@
 // Vérifie la touche micro sous Windows avec une fenêtre au premier plan qui coupe les
-// raccourcis globaux, comme peut le faire un jeu. La touche F13 est simulée, rien d’autre.
+// raccourcis globaux, comme peut le faire un jeu. La touche F13 et un bouton latéral de souris
+// sont simulés, rien d’autre. La lecture des joysticks est essayée sur la souris de Windows,
+// que DirectInput ouvre de la même façon.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { micShortcut } from '../src/main/microphone.js'
+import { windowsSticks } from '../src/main/sticks.js'
 
 const script = String.raw`
 Add-Type -ReferencedAssemblies System.Windows.Forms,System.Drawing -TypeDefinition @'
@@ -14,6 +17,7 @@ public class Game : Form {
   [DllImport("user32.dll", SetLastError = true)] static extern bool RegisterRawInputDevices(Device[] d, uint n, uint size);
   [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr w, int id, uint mods, uint key);
   [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint flags, IntPtr extra);
+  [DllImport("user32.dll")] static extern void mouse_event(uint flags, int x, int y, uint data, IntPtr extra);
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   int hot, raw, step;
   protected override void WndProc(ref Message m) {
@@ -34,7 +38,9 @@ public class Game : Form {
       step++;
       if (step == 3) keybd_event(0x7C, 0, 0, IntPtr.Zero);
       if (step == 4) keybd_event(0x7C, 0, 2, IntPtr.Zero);
-      if (step == 6) {
+      if (step == 5) mouse_event(0x80, 0, 0, 1, IntPtr.Zero);
+      if (step == 6) mouse_event(0x100, 0, 0, 1, IntPtr.Zero);
+      if (step == 8) {
         Console.WriteLine("premier plan " + (GetForegroundWindow() == Handle) + ", raccourci inscrit " + hotkey + ", saisie directe " + input + ", messages du jeu " + raw + ", raccourcis reçus " + hot);
         Close();
       }
@@ -46,12 +52,34 @@ public class Game : Form {
 [Windows.Forms.Application]::Run((New-Object Game))
 `
 const edges = []
+const clicks = []
 const mic = micShortcut('F13', true, (edge) => edges.push(edge))
+const mouse = micShortcut('Mouse4', true, (edge) => clicks.push(edge))
+const sticks = windowsSticks()
+console.log('Joysticks branchés :', sticks.list(), '· appareils :', sticks.count())
+const pointers = sticks.list(2)
+console.log('Souris vues par DirectInput :', pointers)
+assert(pointers.length && /^[0-9a-f]{32}$/.test(pointers[0].id) && pointers[0].name)
+const pointer = sticks.open(pointers[0].id)
+const seen = new Set()
+let silent = 0
+const reading = setInterval(() => {
+  const pressed = pointer.read()
+  if (!pressed) silent++
+  pressed?.forEach((button) => seen.add(button))
+}, 15)
 const game = spawn('powershell', ['-NoProfile', '-STA', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], {
   stdio: ['ignore', 'inherit', 'inherit']
 })
 const exit = await new Promise((done) => game.on('exit', done))
 mic.dispose()
+mouse.dispose()
+clearInterval(reading)
+pointer.close()
 assert.equal(exit, 0)
 assert.deepEqual(edges, ['down', 'up'])
-console.log('Touche micro · appui et relâchement vus malgré la fenêtre du jeu')
+assert.deepEqual(clicks, ['down', 'up'])
+console.log('DirectInput · boutons vus :', [...seen], '· lectures vides :', silent)
+assert.equal(silent, 0)
+assert.deepEqual([...seen], ['B4'])
+console.log('Touche micro · clavier et souris, appui et relâchement vus malgré la fenêtre du jeu')

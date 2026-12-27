@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import MicMeter from './MicMeter.jsx'
 import { Field } from './settingsUI.jsx'
 import { useT } from '../lib/i18n.js'
+import { micKeyLabel } from '../lib/micKey.js'
 import { beep, blobToFloat32Mono16k, claimMicKey, dataUrlToBlob, micBusy, startRecording, voiceLevel } from '../lib/mic.js'
 import { dictate, micReady, noService } from '../lib/dictation.js'
 
@@ -206,8 +207,8 @@ export default function MicTest({ stt, voice, edge, capturing }) {
         {!stt.globalKey
           ? t('Clique sur « Parler » et dis une phrase. Choisis une touche micro ci-dessous pour l’essayer aussi.')
           : stt.hold
-            ? t('Maintiens « {key} » ou clique sur « Parler », dis une phrase, puis relâche. Rien n’est envoyé à l’IA.', { key: stt.globalKey })
-            : t('Appuie sur « {key} » ou clique sur « Parler », dis une phrase, puis appuie de nouveau. Rien n’est envoyé à l’IA.', { key: stt.globalKey })}
+            ? t('Maintiens « {key} » ou clique sur « Parler », dis une phrase, puis relâche. Rien n’est envoyé à l’IA.', { key: micKeyLabel(stt.globalKey, t) })
+            : t('Appuie sur « {key} » ou clique sur « Parler », dis une phrase, puis appuie de nouveau. Rien n’est envoyé à l’IA.', { key: micKeyLabel(stt.globalKey, t) })}
       </p>
     </Field>
   )

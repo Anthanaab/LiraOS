@@ -118,6 +118,33 @@ let service, fleet
     await p.locator('input:focus').first().press(mic)
     await p.getByText(/Raccourci micro .* actif/).waitFor()
     assert(await app.evaluate(({ globalShortcut }, key) => globalShortcut.isRegistered(key), mic))
+    // Souris et joystick pendant la capture, puis retour au clavier.
+    const chosen = (key) =>
+      p.waitForFunction(async (value) => (await window.api.settings.get()).stt.globalKey === value, key)
+    const shown = (text) => p.waitForFunction((v) => [...document.querySelectorAll('input')].some((e) => e.value === v), text)
+    await click('Modifier')
+    await p.locator('input:focus').first().click({ button: 'middle' })
+    await chosen('Mouse3')
+    await click('Modifier')
+    await p.locator('input:focus').first().waitFor()
+    await p.evaluate(() => window.dispatchEvent(new MouseEvent('mousedown', { button: 3, altKey: true })))
+    await chosen('Alt+Mouse4')
+    await shown('Alt+Souris bouton 4')
+    const stick = 'Joy:' + 'a'.repeat(32) + ':' + 'b'.repeat(32) + ':B12:Manche%20d%E2%80%99essai'
+    await click('Modifier')
+    await p.locator('input:focus').first().waitFor()
+    await app.evaluate(({ BrowserWindow }, key) => {
+      for (const win of BrowserWindow.getAllWindows()) win.webContents.send('stt:stick', key)
+    }, stick)
+    await chosen(stick)
+    await shown('Manche d’essai · bouton 12')
+    if (process.platform === 'win32') await p.getByText(/Manche d’essai · bouton 12 » : appareil débranché/).waitFor()
+    if (process.env.LIRA_STICK_SCREENSHOT) await p.screenshot({ path: process.env.LIRA_STICK_SCREENSHOT })
+    await click('Modifier')
+    await p.locator('input:focus').first().press(mic)
+    await chosen(mic)
+    await p.getByText(/Raccourci micro .* actif/).waitFor()
+    console.log('Réglages · bouton de souris et de joystick choisis comme touche micro')
     // Capture, décodage et envoi réels vers un serveur de la boucle locale.
     let spoken = 'Bonjour à la voix'
     service = require('node:http').createServer(async (req, res) => {

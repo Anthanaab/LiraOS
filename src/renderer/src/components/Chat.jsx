@@ -14,6 +14,7 @@ import remarkGfm from 'remark-gfm'
 import { chatTurns } from '../lib/chatTurn.js'
 import Gallery from './Gallery.jsx'
 import { useT } from '../lib/i18n.js'
+import { micKeyLabel } from '../lib/micKey.js'
 
 // Texte en cours de saisie, gardé quand on change d'écran.
 let keptInput = ''
@@ -1111,7 +1112,7 @@ export default function Chat({ settings, onSave, onOpenSettings, onMicSettings, 
               settings.stt?.hold ? t('Maintenir pour parler, relâcher pour terminer') : recording
                 ? t('Arrêter la dictée')
                 : settings.stt?.globalKey
-                  ? t('Parler (ou raccourci {key})', { key: settings.stt.globalKey })
+                  ? t('Parler (ou raccourci {key})', { key: micKeyLabel(settings.stt.globalKey, t) })
                   : t('Parler')
             }
             className={`rounded-lg px-4 py-3 text-sm transition-colors disabled:opacity-40 ${

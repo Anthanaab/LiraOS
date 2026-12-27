@@ -208,7 +208,16 @@ export const EN = {
   Micro: 'Microphone',
   'Parle à ton IA. Un service en ligne transcrit ta voix.':
     'Talk to your AI. An online service transcribes your voice.',
-  'Appuie sur une combinaison…': 'Press a key combination…',
+  'Appuie sur une touche, un bouton de souris ou de joystick…': 'Press a key, a mouse button or a joystick button…',
+  'Clic molette': 'Middle click',
+  'Souris bouton {number}': 'Mouse button {number}',
+  'Joystick': 'Joystick',
+  '{name} · bouton {number}': '{name} · button {number}',
+  '{name} · chapeau {number} {arrow}': '{name} · hat {number} {arrow}',
+  '⚠ « {key} » : appareil débranché. Le raccourci reviendra dès que tu le rebrancheras.':
+    '⚠ "{key}": device unplugged. The shortcut will come back as soon as you plug it in again.',
+  'Clic molette, boutons latéraux de la souris, joystick et manette conviennent aussi. Le jeu reçoit toujours ce bouton : choisis-en un qu’il n’utilise pas.':
+    'Middle click, side mouse buttons, joysticks and gamepads work too. The game still receives that button: pick one it does not use.',
   '(désactivé)': '(disabled)',
   Désactiver: 'Disable',
   '✓ Raccourci micro « {key} » actif': '✓ Mic shortcut "{key}" active',

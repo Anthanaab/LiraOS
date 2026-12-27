@@ -1,4 +1,6 @@
 import { micShortcut } from './microphone.js'
+import { captureStick } from './sticks.js'
+import { keyboardKey } from '../shared/micKey.js'
 import { canOpenPath, voiceActionAllowed } from './commands.js'
 import { app, shell, BrowserWindow, ipcMain, dialog, session, globalShortcut, Menu, protocol, net, utilityProcess } from 'electron'
 import { pathToFileURL } from 'url'
@@ -127,6 +129,13 @@ function sendToRenderer(channel, payload) {
   if (mainWindow && !mainWindow.webContents.isDestroyed()) mainWindow.webContents.send(channel, payload)
 }
 
+// Statut renvoyé à l'UI : échec (conflit avec une autre appli) ou joystick débranché.
+let globalStatus = { key: '', ok: true, plugged: true }
+function tellGlobalStatus(status) {
+  globalStatus = { plugged: true, ...status }
+  sendToRenderer('stt:globalStatus', globalStatus)
+}
+
 function registerGlobalPTT() {
   micListener?.dispose()
   micListener = null
@@ -136,21 +145,28 @@ function registerGlobalPTT() {
   }
   const key = getSettings().stt?.globalKey
   if (!key) {
-    sendToRenderer('stt:globalStatus', { key: '', ok: true })
+    tellGlobalStatus({ key: '', ok: true })
     return
   }
   let ok = false
   try {
-    micListener = micShortcut(key, getSettings().stt?.hold, edge => sendToRenderer('stt:toggle', edge))
-    ok = globalShortcut.register(key, micListener.press)
+    micListener = micShortcut(
+      key,
+      getSettings().stt?.hold,
+      (edge) => sendToRenderer('stt:toggle', edge),
+      undefined,
+      undefined,
+      undefined,
+      { onPlugged: (plugged) => micListener && tellGlobalStatus({ key, ok: true, plugged }) }
+    )
+    if (keyboardKey(key)) ok = globalShortcut.register(key, micListener.press)
   } catch {
     ok = false // accélérateur invalide
   }
   if (ok) currentGlobalKey = key
   // La lecture directe suffit, même si une autre appli a déjà pris le raccourci.
   ok ||= !!micListener?.direct
-  // Statut renvoyé à l'UI : permet d'afficher un échec (conflit avec une autre appli).
-  sendToRenderer('stt:globalStatus', { key, ok })
+  tellGlobalStatus({ key, ok, plugged: micListener?.plugged() ?? true })
 }
 
 // Résilience (jeux plein écran type Star Citizen) : la registration du raccourci
@@ -159,13 +175,13 @@ function registerGlobalPTT() {
 // couverts par la lecture directe de la touche (voir microphone.js).
 function ensureGlobalKeyRegistered() {
   const key = getSettings().stt?.globalKey
-  if (!key) return
+  if (!key || !keyboardKey(key)) return
   try {
     if (micListener && !globalShortcut.isRegistered(key)) {
       const ok = globalShortcut.register(key, micListener.press)
       if (ok) {
         currentGlobalKey = key
-        sendToRenderer('stt:globalStatus', { key, ok: true })
+        tellGlobalStatus({ key, ok: true })
       }
     }
   } catch {
@@ -173,6 +189,26 @@ function ensureGlobalKeyRegistered() {
   }
 }
 let globalKeyHeartbeat = null
+
+ipcMain.handle('stt:globalStatus', () => globalStatus)
+// Choix d'un bouton de joystick dans les réglages : les appareils ne sont lus que pendant ce choix.
+let stopStickCapture = null
+function endStickCapture() {
+  stopStickCapture?.()
+  stopStickCapture = null
+}
+ipcMain.on('stt:captureStick', (_e, active) => {
+  endStickCapture()
+  if (!active) return
+  try {
+    stopStickCapture = captureStick((key) => {
+      stopStickCapture = null
+      sendToRenderer('stt:stick', key)
+    })
+  } catch (err) {
+    console.error('[micro] joysticks illisibles :', err.message)
+  }
+})
 
 // ---- IPC : réglages & historique ----
 ipcMain.handle('settings:get', () => getSettings())
@@ -935,6 +971,7 @@ app.on('will-quit', () => {
   shipVoice?.abort()
   shipVoice?.stop()
   micListener?.dispose()
+  endStickCapture()
   if (globalKeyHeartbeat) clearInterval(globalKeyHeartbeat)
   globalShortcut.unregisterAll()
 })

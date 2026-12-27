@@ -1,11 +1,16 @@
 import { createRequire } from 'node:module'
+import { mouseButton, parseStick } from '../shared/micKey.js'
+import { followStick } from './sticks.js'
 
 // Star Citizen peut priver Windows de ses raccourcis globaux quand il est au premier
 // plan, et Majuscule ou Ctrl tenus en vol les empêchent aussi. L’état de la touche micro
 // choisie est donc lu directement : elle et ses modificateurs, aucune autre touche.
+// Elle peut aussi être un bouton de souris ou de joystick.
 const modifiers = { Control: [17], Alt: [18], Shift: [16], Super: [91, 92] }
 export function virtualKey(shortcut) {
   const key = shortcut.split('+').at(-1)
+  // Molette, puis les deux boutons latéraux.
+  if (mouseButton(key)) return mouseButton(key) + 1
   if (/^[A-Z0-9]$/.test(key)) return key.charCodeAt(0)
   if (/^F([1-9]|1\d|2[0-4])$/.test(key)) return 111 + Number(key.slice(1))
   if (/^num\d$/.test(key)) return 96 + Number(key.slice(-1))
@@ -38,17 +43,30 @@ function windowsReader() {
 
 // `press` reçoit le raccourci global d’Electron, qui reste un second chemin : il répond
 // encore quand Windows refuse la lecture directe (jeu lancé en administrateur).
-export function micShortcut(key, hold, send, read, timers = globalThis, now = () => performance.now()) {
-  const code = virtualKey(key)
+export function micShortcut(
+  key,
+  hold,
+  send,
+  read,
+  timers = globalThis,
+  now = () => performance.now(),
+  { follow = followStick, onPlugged } = {}
+) {
+  const button = parseStick(key)
+  const code = button ? 0 : virtualKey(key)
+  let stick = null
   try {
-    if (!code) throw Error('Touche non prise en charge.')
+    if (button) {
+      stick = follow(button, onPlugged)
+      read = stick.read
+    } else if (!code) throw Error('Touche non prise en charge.')
     read ??= windowsReader()
     read(code)
   } catch (error) {
     if (hold) throw error
     read = null
   }
-  const mods = key.split('+').slice(0, -1).map((name) => modifiers[name] || [])
+  const mods = button ? [] : key.split('+').slice(0, -1).map((name) => modifiers[name] || [])
   let active = false,
     disposed = false,
     last = -Infinity
@@ -80,6 +98,7 @@ export function micShortcut(key, hold, send, read, timers = globalThis, now = ()
   const timer = read && timers.setInterval(check, 15)
   return {
     direct: !!read,
+    plugged: () => !stick || stick.plugged(),
     press() {
       if (disposed) return
       if (read) check()
@@ -92,6 +111,7 @@ export function micShortcut(key, hold, send, read, timers = globalThis, now = ()
     dispose() {
       disposed = true
       if (timer) timers.clearInterval(timer)
+      stick?.close()
       end('cancel')
     }
   }
