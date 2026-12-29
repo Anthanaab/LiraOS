@@ -1,6 +1,6 @@
 # LiraOS · notice avant installation
 
-## Version 0.1.75 · Windows
+## Version 0.1.76 · Windows
 
 LiraOS est un assistant personnel gratuit. Les services externes facultatifs (modèle de conversation, transcription, images, musique) ont leurs propres tarifs et leurs propres règles de conservation.
 
