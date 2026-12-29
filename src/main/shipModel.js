@@ -4,8 +4,9 @@ import { join, dirname } from 'node:path'
 import unbzip2 from 'unbzip2-stream'
 
 // Modèle Kokoro 82M v1.0 (Apache 2.0) préparé pour sherpa-onnx. L’empreinte fige le contenu.
+// Copie gardée dans ce dépôt : l’éditeur remplace parfois son fichier à la même adresse.
 export const model = {
-  url: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2',
+  url: 'https://github.com/Anthanaab/LiraOS/releases/download/voix-kokoro-v1/kokoro-int8-multi-lang-v1_0.tar.bz2',
   size: 132371493,
   sha256: '986f8279096a8feeba7debbb229c9d878cb52caed46ad53279b2a0557bf121d7'
 }
